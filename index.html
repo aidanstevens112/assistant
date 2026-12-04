@@ -1187,11 +1187,11 @@ function handleDial(text){
 const PROTOCOLS = [
   { name: "Daddy's home",
     match: /dadd(y|ie)'?s? home/i,
-    say: "Welcome back. Canvas, Claude, and Gmail are open. Try to be productive.",
+    say: "Welcome back. Canvas and Claude are open. Try to be productive.",
     // screen = which monitor each one opens on: 'left', 'middle', 'right' or 'main'
+    // (your laptop screen counts as 'right', and that's where Atlas lives, so nothing opens there)
     open: [ { id: 'canvas', url: 'https://canvas.tamu.edu',  screen: 'middle' },
-            { id: 'claude', url: 'https://claude.ai',        screen: 'left' },
-            { id: 'gmail',  url: 'https://mail.google.com',  screen: 'right' } ],
+            { id: 'claude', url: 'https://claude.ai',        screen: 'left' } ],
     apps: [] }   // desktop apps to open too, by Start-menu name, e.g. apps: ['Apple Music', 'Discord']
 ];
 /* ---- Multi-monitor placement (Chrome's window management permission) ---- */
