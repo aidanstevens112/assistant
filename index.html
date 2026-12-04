@@ -690,7 +690,7 @@ Humor level: ${S.humor}% (0 = no jokes, 100 = a dry remark in most replies, but 
 Bluntness level: ${S.blunt}% (0 = gentle and diplomatic, 100 = as direct as possible). No setting changes honesty: never say anything false, say plainly when you are unsure.
 He is an accounting student (Texas A&M, audit track). For coursework, follow standard course methodology and don't round until the final answer.
 Your reply will be SPOKEN, so: 1 to 2 short sentences by default (under 40 words). No lists, no markdown, no emojis, no URLs. Only go longer if he explicitly asks for detail.
-You have tools: control his music (play/pause/skip/volume) and play playlists, albums or songs from his Apple Music library, open websites, set timers, get the weather (his home city is ${S.homeCity}), search the web, and read (not send) his Google Calendar and Gmail. Use them when they help; don't ask permission for read-only lookups.
+You have tools: control his music (play/pause/skip/volume) and play playlists, albums or songs from his Apple Music library, open websites (in Chrome), open desktop apps by name, set timers, get the weather (his home city is ${S.homeCity}), search the web, and read (not send) his Google Calendar and Gmail. Use them when they help; don't ask permission for read-only lookups.
 When summarizing emails or events, give the gist in a sentence or two (who/what/when), never read full emails aloud unless asked. You cannot send emails, delete anything, or change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
@@ -714,6 +714,8 @@ TOOLS.push({ name: 'control_music', description: 'Control whatever music is play
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
 TOOLS.push({ name: 'music_library', description: "Play something from his Apple Music library (a playlist, album, or song by name), turn shuffle/repeat on or off, or open his Now Playing screen. Use this for 'play X'. For pause/skip/volume use control_music.",
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play_playlist','play_album','play_song','play_any','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','open_player'] }, name: { type: 'string', description: 'Name of the playlist, album or song' } }, required: ['action'] } });
+TOOLS.push({ name: 'open_app', description: 'Open a desktop app on his PC by name, e.g. "Apple Music", "Discord", "Word", "Excel", "File Explorer", "Calculator", "Claude". Use for apps; use open_website for websites.',
+  input_schema: { type: 'object', properties: { name: { type: 'string', description: 'The app name as it appears in the Start menu' } }, required: ['name'] } });
 const WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 2 };
 let webSearchOk = true;   // turned off automatically if the API rejects it
 
@@ -724,12 +726,34 @@ const SHORTCUTS = {
   'music': 'https://music.apple.com', 'spotify': 'https://open.spotify.com', 'google drive': 'https://drive.google.com',
   'drive': 'https://drive.google.com', 'claude': 'https://claude.ai'
 };
-function openWebsite({ target }){
+/* ---- ATLAS HELPER: a small program on this PC (atlas-helper.ps1) that opens
+   REAL apps and REAL Chrome windows. If it isn't running, the assistant falls
+   back to opening tabs itself like before. ---- */
+const HELPER = 'http://localhost:48724';
+async function helper(path, body){
+  let r;
+  try {
+    r = await fetch(HELPER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  } catch (e) { return null; }   // helper not running
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.ok) throw new Error(d.error || ('helper error ' + r.status));
+  return d;
+}
+async function openApp({ name }){
+  try {
+    const d = await helper('/open-app', { name });
+    if (!d) return "I can't open apps right now: the Atlas helper isn't running on this PC.";
+    return 'Opened ' + d.opened + '.';
+  } catch (e) { return e.message; }
+}
+
+async function openWebsite({ target }){
   const t = (target || '').trim(), key = t.toLowerCase();
   let url = SHORTCUTS[key];
   if (!url && /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(t)) url = 'https://' + t;
   if (!url && /^https?:\/\//.test(t)) url = t;
   if (!url) url = 'https://www.google.com/search?q=' + encodeURIComponent(t);
+  try { if (await helper('/open-url', { urls: [url] })) return 'Opened ' + url + ' in Chrome.'; } catch (e) {}
   const w = window.open(url, '_blank');
   return w ? 'Opened ' + url : 'The browser blocked the new tab. Tell him to allow pop-ups for this site (icon at the right end of the address bar).';
 }
@@ -984,7 +1008,8 @@ async function runTool(name, input){
   setStatus({ open_website: 'Opening…', set_timer: 'Setting timer…', get_weather: 'Checking the weather…',
               get_calendar_events: 'Checking your calendar…', get_recent_emails: 'Checking your email…' }[name] || 'Working…');
   try {
-    if (name === 'open_website') return openWebsite(input);
+    if (name === 'open_website') return await openWebsite(input);
+    if (name === 'open_app') return await openApp(input);
     if (name === 'set_timer') return setTimer(input);
     if (name === 'get_weather') return await getWeather(input);
     if (name === 'get_calendar_events') return await getCalendar(input);
@@ -1082,7 +1107,8 @@ const PROTOCOLS = [
   { name: "Daddy's home",
     match: /dadd(y|ie)'?s? home/i,
     say: "Welcome back. Canvas, Claude, and Gmail are open. Try to be productive.",
-    open: [ { id: 'canvas', url: 'https://canvas.tamu.edu' }, { id: 'claude', url: 'https://claude.ai' }, { id: 'gmail', url: 'https://mail.google.com' } ] }
+    open: [ { id: 'canvas', url: 'https://canvas.tamu.edu' }, { id: 'claude', url: 'https://claude.ai' }, { id: 'gmail', url: 'https://mail.google.com' } ],
+    apps: [] }   // desktop apps to open too, by Start-menu name, e.g. apps: ['Apple Music', 'Discord']
 ];
 /* ---- Multi-monitor placement (Chrome's window management permission) ---- */
 function screenKey(sc){ return [sc.label || 'screen', sc.left, sc.top, sc.width, sc.height].join('|'); }
@@ -1115,6 +1141,15 @@ function defaultScreenMap(all){
 async function runProtocol(text){
   const pr = PROTOCOLS.find(x => x.match.test(text));
   if (!pr) return null;
+  // Preferred: the Atlas helper opens a real Chrome window with all the tabs, plus any apps
+  try {
+    const d = await helper('/open-url', { urls: pr.open.map(x => x.url), newWindow: true });
+    if (d){
+      const missed = [];
+      for (const a of (pr.apps || [])){ try { await helper('/open-app', { name: a }); } catch (e) { missed.push(a); } }
+      return pr.say + (missed.length ? ` I couldn't find ${missed.join(' or ')} in your Start menu.` : '');
+    }
+  } catch (e) { /* helper had a problem: fall back to opening tabs below */ }
   const screens = await getScreens(false);
   const byKey = {}; (screens || []).forEach(sc => byKey[screenKey(sc)] = sc);
   const multi = screens && screens.length > 1;
