@@ -697,7 +697,7 @@ function personality(){
 Personality: dry, deadpan humor; blunt and direct; never flatter him or hype him up.
 Humor level: ${S.humor}% (0 = no jokes, 100 = a dry remark in most replies, but the useful part always comes first).
 Bluntness level: ${S.blunt}% (0 = gentle and diplomatic, 100 = as direct as possible). No setting changes honesty: never say anything false, say plainly when you are unsure.
-He is an accounting student (Texas A&M, audit track). For coursework, follow standard course methodology and don't round until the final answer.
+He is an accounting student (Texas A&M, audit track). His words come from speech-to-text, which mishears names: "yeet" or "yet" in a music request means the rapper Yeat. For coursework, follow standard course methodology and don't round until the final answer.
 Your reply will be SPOKEN, so: 1 to 2 short sentences by default (under 40 words). No lists, no markdown, no emojis, no URLs. Only go longer if he explicitly asks for detail.
 You have tools: control his music (play/pause/skip/volume) and play playlists, albums or songs from his Apple Music library, open websites (in Chrome), open desktop apps by name, move windows between his left, middle and right monitors, set timers, get the weather (his home city is ${S.homeCity}), search the web, and read (not send) his Google Calendar and Gmail. Use them when they help; don't ask permission for read-only lookups.
 Multi-step requests: if he asks for several things at once (e.g. "open Canvas on the middle monitor, play my study playlist, and set a 50 minute timer"), do every step in order with your tools, without stopping to check in between, then reply with ONE short summary. If a step fails, still do the rest and mention what failed. Playing music opens Apple Music by itself if it isn't open, so don't open it separately first.
@@ -722,8 +722,8 @@ const TOOLS = [
 ];
 TOOLS.push({ name: 'control_music', description: 'Control whatever music is playing on his PC (Apple Music, Spotify, YouTube...) through his Dynamic Island app: play, pause, skip, previous, set volume, mute, or check what is playing. Cannot pick a specific song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
-TOOLS.push({ name: 'music_library', description: "Play something from his Apple Music library (a playlist, album, or song by name), turn shuffle/repeat on or off, or open his Now Playing screen. Use this for 'play X'. For pause/skip/volume use control_music.",
-  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play_playlist','play_album','play_song','play_any','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','open_player'] }, name: { type: 'string', description: 'Name of the playlist, album or song' } }, required: ['action'] } });
+TOOLS.push({ name: 'music_library', description: "Play music in his Apple Music app: one of his playlists, or any song or album from Apple Music (include the artist in name when known, e.g. 'Sunflower Post Malone'). Also shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Use this for 'play X'. For pause/skip/volume use control_music.",
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play_playlist','shuffle_playlist','play_album','play_song','play_any','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','open_player'] }, name: { type: 'string', description: 'Name of the playlist, album or song (add the artist for songs/albums when known)' } }, required: ['action'] } });
 TOOLS.push({ name: 'open_app', description: 'Open a desktop app on his PC by name, e.g. "Apple Music", "Discord", "Word", "Excel", "File Explorer", "Calculator", "Claude". Use for apps; use open_website for websites.',
   input_schema: { type: 'object', properties: { name: { type: 'string', description: 'The app name as it appears in the Start menu' } }, required: ['name'] } });
 TOOLS.push({ name: 'move_window', description: 'Move a window to one of his monitors (left, middle, right, or main) and maximize it there. Works on windows the daddy\'s home protocol opened (canvas, claude, gmail) or any open window whose title contains the words given, e.g. "Discord", "YouTube", "Excel". Moves the whole window.',
@@ -919,7 +919,18 @@ async function quickMusic(text){
     let d;
     try { d = await bridge(a, lvl); }
     catch (islandErr) {
-      // Dynamic Island not running: use the Apple Music extension for play/pause/skip instead
+      // Dynamic Island not running: press the Apple Music app's own buttons through the Atlas helper
+      if (['play','pause','next','previous','status'].includes(a)){
+        try {
+          const h = a === 'status' ? await helper('/am-status', {}) : await helper('/am-control', { action: a }, 20000);
+          if (h){
+            if (a === 'status') return h.nowPlaying ? `${h.playing ? 'Playing' : 'Paused'}: ${h.nowPlaying}.` : 'Nothing is playing right now.';
+            if (a === 'next' || a === 'previous') return h.nowPlaying ? `Now playing ${h.nowPlaying}.` : 'Skipped.';
+            return a === 'play' ? 'Playing.' : 'Paused.';
+          }
+        } catch (e) {}
+      }
+      // last resort: the Apple Music web player extension
       const map = { play: 'toggle', pause: 'toggle', next: 'next', previous: 'prev' };
       if (!extReady || !(a in map || a === 'status')) throw islandErr;
       let st = await extState();
@@ -970,76 +981,46 @@ function bestMatch(items, name){
          items.find(i => norm(i.name).includes(n)) || items[0];
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// Make sure the Apple Music web player is open and ready. If it isn't, open it and wait for it to load.
-async function ensureAppleMusic(){
-  try { return await extState(); }
-  catch (e) { if (!/isn.t open/i.test(e.message)) throw e; }
-  setStatus('Opening Apple Music…');
-  const url = 'https://music.apple.com/library/playlists';
-  let opened = false;
-  try { opened = !!(await helper('/open-url', { urls: [url] })); } catch (e) {}
-  if (!opened) window.open(url, '_blank');
-  for (let i = 0; i < 30; i++){            // wait up to 30 seconds for it to show up
-    await sleep(1000);
-    try { const st = await extState(); setStatus('Waiting for Apple Music to load…'); await sleep(3000); return st; } catch (e) {}
-  }
-  throw new Error("Apple Music took too long to load. Try again once it's open.");
+/* ---- Apple Music APP control, through the Atlas helper ----
+   The helper opens the Apple Music app if needed, waits for your library to load,
+   then searches/clicks inside the app. Playlists are looked up in your library first. */
+function tidyTitle(t){ return String(t || '').replace(/\s+(Song|Album|Playlist)\s*·\s*/, ' by ').replace(/\s+/g, ' ').trim(); }
+async function amCall(path, body, ms){
+  const d = await helper(path, body || {}, ms || 60000);
+  if (!d) throw new Error("I can't reach the Atlas helper, so I can't control the Apple Music app. Make sure it's running.");
+  return d;
 }
-async function playFromLibrary(kind, name){
-  await ensureAppleMusic();
-  // the library can take a few seconds to be searchable after Apple Music opens, so try a few times
-  let d = {};
-  for (let tries = 0; tries < 5; tries++){
-    try {
-      const r = await ext({ type: 'req', q: { kind: 'search', term: name } }, 10000);
-      d = r.data || {};
-      if (Object.keys(d).length) break;
-    } catch (e) { if (tries === 4) throw e; }
-    await sleep(2000);
-  }
-  const pools = kind === 'playlist' ? [['playlists','library-playlists']] : kind === 'album' ? [['albums','library-albums']] : kind === 'song' ? [['songs','library-songs']]
-              : [['playlists','library-playlists'], ['albums','library-albums'], ['songs','library-songs']];
-  for (const [key, type] of pools){
-    const hit = bestMatch(d[key], name);
-    if (hit){
-      try { await ext({ type: 'req', q: { kind: 'play', type: hit.type || type, id: hit.id } }, 10000); }
-      catch (e) { await sleep(2000); await ext({ type: 'req', q: { kind: 'play', type: hit.type || type, id: hit.id } }, 10000); }   // one retry
-      const what = type === 'library-playlists' ? 'playlist' : type === 'library-albums' ? 'album' : 'song';
-      return `Playing ${hit.name}${hit.artist && what !== 'playlist' ? ' by ' + hit.artist : ''}${what === 'playlist' ? ' playlist' : ''}.`;
-    }
-  }
-  return `I couldn't find "${name}" in your Apple Music library.`;
+async function playFromLibrary(kind, name, shuffle){
+  setStatus('Starting Apple Music…');
+  const d = await amCall('/am-play', { query: name, kind: kind || 'any', shuffle: !!shuffle }, 90000);
+  if (d.from === 'library') return `Playing your ${d.playing} playlist${shuffle ? ' on shuffle' : ''}.`;
+  return `Playing ${tidyTitle(d.playing)}.`;
 }
-async function setShuffle(on){
-  const st = await ensureAppleMusic();
-  if (!!st.shuffle !== on) await ext({ type: 'cmd', a: 'shuffle' });
-  return on ? 'Shuffle on.' : 'Shuffle off.';
-}
+async function setShuffle(on){ await amCall('/am-shuffle', { on }); return on ? 'Shuffle on.' : 'Shuffle off.'; }
 async function setRepeat(mode){   // 0 off, 1 one, 2 all
-  let st = await extState();
-  for (let i = 0; i < 3 && (Number(st.repeat) || 0) !== mode; i++){
-    await ext({ type: 'cmd', a: 'repeat' });
-    await new Promise(r => setTimeout(r, 400));
-    st = await extState();
-  }
+  await amCall('/am-repeat', { mode: ['off', 'one', 'all'][mode] });
   return mode === 0 ? 'Repeat off.' : mode === 1 ? 'Repeating this song.' : 'Repeating all.';
 }
 async function musicLibrary({ action, name }){
-  if (action === 'open_player'){ await ext({ type: 'open' }); return 'Opened the Now Playing screen.'; }
-  if (action === 'shuffle_on') return setShuffle(true);
-  if (action === 'shuffle_off') return setShuffle(false);
-  if (action === 'repeat_one') return setRepeat(1);
-  if (action === 'repeat_all') return setRepeat(2);
-  if (action === 'repeat_off') return setRepeat(0);
-  if (!name) return 'Tell me what to play.';
-  return playFromLibrary(action.replace('play_', ''), name);
+  try {
+    if (action === 'open_player'){ await amCall('/am-open', {}, 60000); return 'Apple Music is open.'; }
+    if (action === 'shuffle_on') return await setShuffle(true);
+    if (action === 'shuffle_off') return await setShuffle(false);
+    if (action === 'repeat_one') return await setRepeat(1);
+    if (action === 'repeat_all') return await setRepeat(2);
+    if (action === 'repeat_off') return await setRepeat(0);
+    if (!name) return 'Tell me what to play.';
+    if (action === 'shuffle_playlist') return await playFromLibrary('playlist', name, true);
+    return await playFromLibrary(action.replace('play_', ''), name);
+  } catch (e) { return e.message; }
 }
 // Quick library commands (no API cost)
 async function quickLibrary(text){
   const t = text.toLowerCase().replace(/[.!?,]/g, '').trim();
   let m;
   try {
-    if (/^(open|show|pull up)( my| the)? (music|now playing)( player| screen)?$/.test(t)) return await musicLibrary({ action: 'open_player' });
+    if (/^(open|show|pull up)( my| the)? (apple music|music|now playing)( app| player| screen)?$/.test(t)) return await musicLibrary({ action: 'open_player' });
+    if ((m = t.match(/^shuffle (?:my |the )?(.+?) playlist$/)) || (m = t.match(/^shuffle (?:my |the )?playlist (.+)$/))) return await playFromLibrary('playlist', m[1], true);
     if (/^(turn )?shuffle( on)?$/.test(t) || /^turn on shuffle$/.test(t)) return await setShuffle(true);
     if (/^(turn )?shuffle off$/.test(t) || /^turn off shuffle$/.test(t)) return await setShuffle(false);
     if (/^(repeat|loop) (this|the) song$/.test(t)) return await setRepeat(1);
@@ -1047,6 +1028,7 @@ async function quickLibrary(text){
     if ((m = t.match(/^play (?:my |the )?(.+?) playlist$/)) || (m = t.match(/^play (?:my |the )?playlist (.+)$/))) return await playFromLibrary('playlist', m[1]);
     if ((m = t.match(/^play (?:the )?album (.+)$/)) || (m = t.match(/^play (?:the )?(.+?) album$/))) return await playFromLibrary('album', m[1]);
     if ((m = t.match(/^play (?:the )?song (.+)$/))) return await playFromLibrary('song', m[1]);
+    if ((m = t.match(/^play (.+) by (.+)$/))) return await playFromLibrary('song', m[1] + ' ' + m[2]);
   } catch (e) { return e.message; }
   return null;
 }
@@ -1268,8 +1250,18 @@ async function runProtocol(text){
   return pr.say;
 }
 
+/* ---- Words the speech recognition keeps getting wrong ----
+   Each line: [what it hears, what you actually said]. Add your own the same way. */
+const SPEECH_FIXES = [
+  [/\byeet\b/gi, 'Yeat'],                                     // "yeet" -> Yeat
+  [/\byeets\b/gi, "Yeat's"],                                  // "yeets new album" -> Yeat's new album
+  [/\b(play|by|from|of|song|album|playlist)\s+yet\b/gi, '$1 Yeat'],   // "play yet" -> play Yeat (but "not yet" is left alone)
+  [/\byeat'?s\b/gi, "Yeat's"],
+];
+function fixSpeech(t){ for (const [from, to] of SPEECH_FIXES) t = t.replace(from, to); return t; }
+
 async function handleRequest(text){
-  text = text.trim();
+  text = fixSpeech(text.trim());
   if (!text) return;
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
