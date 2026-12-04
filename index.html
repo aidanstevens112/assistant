@@ -171,6 +171,14 @@
       <input id="sWake" type="text" autocomplete="off" placeholder="Leave blank to use the assistant's name">
       <label for="sClaudeKey">Claude API key</label>
       <input id="sClaudeKey" type="password" autocomplete="off" placeholder="Paste your key here (saved only on this computer)">
+      <label for="sModel">Brain</label>
+      <select id="sModel">
+        <option value="auto">Auto: Haiku for simple, Sonnet for complex (recommended)</option>
+        <option value="claude-haiku-5-5">Fast: Haiku (cheapest, simple requests)</option>
+        <option value="claude-sonnet-5-5">Smart: Sonnet (multi-step tasks)</option>
+        <option value="claude-opus-5-5">Smartest: Opus (most expensive)</option>
+      </select>
+      <div class="hint">Protocols and quick music commands are free no matter which brain you pick.</div>
       <label for="sHumor">Humor: <span id="humorVal"></span></label>
       <input id="sHumor" type="range" min="0" max="100" step="5" style="width:100%">
       <label for="sBlunt">Bluntness: <span id="bluntVal"></span></label>
@@ -230,6 +238,7 @@ const DEFAULTS = {
   bgBright: 0.85,
   useEl: false,
   claudeKey: "",
+  brain: "auto",
   listen: false,
   wakeWord: "",
   homeCity: "College Station, TX",
@@ -588,7 +597,7 @@ function openSettings(){
   $('sName').value = S.assistantName; $('sUser').value = S.userName; $('sGreet').value = S.greeting;
   $('sUseEl').checked = !!S.useEl; $('sElKey').value = S.elKey || ''; $('sElVoice').value = S.elVoice || '';
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
-  $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || '';
+  $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'auto';
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('humorVal').textContent = S.humor + '%';
   $('sBlunt').value = S.blunt; $('bluntVal').textContent = S.blunt + '%';
@@ -604,7 +613,7 @@ function readForm(){
   S.voice = $('sVoice').value; S.rate = Number($('sRate').value);
   S.useEl = $('sUseEl').checked; S.elKey = $('sElKey').value.trim(); S.elVoice = $('sElVoice').value.trim();
   S.bgBright = Number($('sBgB').value);
-  S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim();
+  S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value;
   S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
   S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
   if (pendingBg !== null) S.background = pendingBg;
@@ -726,7 +735,7 @@ async function moveWindow({ target, screen }){
     return 'Moved ' + d.moved + ' to the ' + screen + ' monitor.';
   } catch (e) { return e.message; }
 }
-const WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 2 };
+const WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 5 };
 let webSearchOk = true;   // turned off automatically if the API rejects it
 
 const SHORTCUTS = {
@@ -1071,21 +1080,69 @@ function stripThinking(msgs){
     return { role: 'assistant', content: kept.length ? kept : [{ type: 'text', text: '(no reply)' }] };
   });
 }
-async function callClaude(messages, system){
+async function callClaude(messages, system, model){
   const tools = webSearchOk ? TOOLS.concat([WEB_SEARCH]) : TOOLS;
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': S.claudeKey, 'anthropic-version': '2023-06-01',
                'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 500, system, tools, messages })
+    body: JSON.stringify({ model: model || 'claude-sonnet-5-5', max_tokens: 1500, system, tools, messages })
   });
   if (res.status === 400 && webSearchOk){
     const body = await res.text();
-    if (/web_search/i.test(body)){ webSearchOk = false; return callClaude(messages, system); }   // search not available: carry on without it
+    if (/web_search/i.test(body)){ webSearchOk = false; return callClaude(messages, system, model); }   // search not available: carry on without it
     throw Object.assign(new Error(apiErrorText(body)), { status: 400 });
   }
   if (!res.ok) throw Object.assign(new Error(apiErrorText(await res.text())), { status: res.status });
   return res.json();
+}
+
+/* ---- Which brain to use ----
+   Auto: simple requests go to Haiku (cheap). Requests that sound complex go to Sonnet.
+   If Haiku runs into trouble, the request is retried on Sonnet automatically. */
+const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-5';
+function looksComplex(t){
+  const x = ' ' + t.toLowerCase() + ' ';
+  if (t.split(/\s+/).length > 18) return true;                                    // long request
+  if (/ (and then|then|after that|afterwards|also|and also) /.test(x)) return true; // several steps
+  if (/ if | unless | whether /.test(x)) return true;                             // conditions
+  if (/ (compare|research|look into|plan|figure out|summari[sz]e|explain why|help me (decide|figure)|set me up|get me (set up|ready)) /.test(x)) return true;
+  if ((x.match(/ and /g) || []).length >= 2 || (x.match(/,/g) || []).length >= 2) return true;  // a list of things
+  return false;
+}
+function pickModel(text){
+  if (S.brain && S.brain !== 'auto') return S.brain;
+  return looksComplex(text) ? SONNET : HAIKU;
+}
+// does a tool result look like something went wrong?
+function looksFailed(r){
+  return /^error:|couldn.t|can.t |cannot|isn.t (open|running|connected)|took too long|refused|blocked|no open window|no app called|not connected|unknown tool/i.test(String(r));
+}
+
+// One attempt at answering, with one model. Returns { reply, failed, log }.
+async function attempt(model, system){
+  const log = []; let failed = false;
+  for (let step = 0; step < 10; step++){   // up to 10 steps, so it can chain several actions
+    const data = await callClaude(history, system, model);
+    history.push({ role: 'assistant', content: data.content });
+    if (data.stop_reason === 'tool_use'){
+      const results = [];
+      for (const block of data.content){
+        if (block.type !== 'tool_use') continue;
+        const out = String(await runTool(block.name, block.input || {}));
+        // emails/calendar contain other people's words, so don't judge those as failures
+        if (!/^get_(recent_emails|calendar_events)$/.test(block.name) && looksFailed(out.slice(0, 160))) failed = true;
+        log.push(`${block.name} ${JSON.stringify(block.input || {})} -> ${out.slice(0, 200)}`);
+        results.push({ type: 'tool_result', tool_use_id: block.id, content: out });
+      }
+      history.push({ role: 'user', content: results });
+      continue;
+    }
+    if (data.stop_reason === 'pause_turn') continue;   // web search still working
+    const reply = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').replace(/\s+/g, ' ').trim();
+    return { reply: reply || 'Done.', failed, log };
+  }
+  return { reply: 'That took too many steps.', failed: true, log };
 }
 
 async function askClaude(userText){
@@ -1097,24 +1154,27 @@ async function askClaude(userText){
   // earlier turns: remove their thinking blocks (they'd be rejected)
   history = stripThinking(history.slice(0, startLen - 1)).concat(history.slice(startLen - 1));
   const system = personality();   // same instructions for every step of this question
+  const model = pickModel(userText);
+  const canUpgrade = (!S.brain || S.brain === 'auto') && model === HAIKU;
   try {
-    for (let step = 0; step < 10; step++){   // up to 10 steps, so it can chain several actions
-      const data = await callClaude(history, system);
-      history.push({ role: 'assistant', content: data.content });
-      if (data.stop_reason === 'tool_use'){
-        const results = [];
-        for (const block of data.content){
-          if (block.type === 'tool_use') results.push({ type: 'tool_result', tool_use_id: block.id, content: String(await runTool(block.name, block.input || {})) });
-        }
-        history.push({ role: 'user', content: results });
-        continue;
-      }
-      if (data.stop_reason === 'pause_turn') continue;   // web search still working
-      setStatus(listenLabel());
-      const reply = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').replace(/\s+/g, ' ').trim();
-      return reply || 'Done.';
+    let res;
+    try { res = await attempt(model, system); }
+    catch (e) {
+      if (!canUpgrade || e.status === 401 || e.status === 402) throw e;
+      res = { reply: '', failed: true, log: [] };      // Haiku's request failed: let Sonnet try
     }
-    return 'That took too many steps. Try asking more simply.';
+    if (res.failed && canUpgrade){
+      // Haiku struggled: undo its turn and hand the request to Sonnet, saying what already happened
+      console.info('[assistant] Haiku had trouble, retrying on Sonnet', res.log);
+      setStatus('Thinking harder…');
+      history.splice(startLen);
+      const note = res.log.length
+        ? '\n\nA quicker model already tried this request. These steps ALREADY HAPPENED, so do not repeat the ones that worked; fix or work around the ones that failed:\n- ' + res.log.join('\n- ')
+        : '';
+      res = await attempt(SONNET, system + note);
+    }
+    setStatus(listenLabel());
+    return res.reply;
   } catch (e) {
     history.splice(startLen - 1);   // forget the failed turn
     setStatus(listenLabel());
