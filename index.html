@@ -691,6 +691,7 @@ Bluntness level: ${S.blunt}% (0 = gentle and diplomatic, 100 = as direct as poss
 He is an accounting student (Texas A&M, audit track). For coursework, follow standard course methodology and don't round until the final answer.
 Your reply will be SPOKEN, so: 1 to 2 short sentences by default (under 40 words). No lists, no markdown, no emojis, no URLs. Only go longer if he explicitly asks for detail.
 You have tools: control his music (play/pause/skip/volume) and play playlists, albums or songs from his Apple Music library, open websites (in Chrome), open desktop apps by name, move windows between his left, middle and right monitors, set timers, get the weather (his home city is ${S.homeCity}), search the web, and read (not send) his Google Calendar and Gmail. Use them when they help; don't ask permission for read-only lookups.
+Multi-step requests: if he asks for several things at once (e.g. "open Canvas on the middle monitor, play my study playlist, and set a 50 minute timer"), do every step in order with your tools, without stopping to check in between, then reply with ONE short summary. If a step fails, still do the rest and mention what failed. Playing music opens Apple Music by itself if it isn't open, so don't open it separately first.
 When summarizing emails or events, give the gist in a sentence or two (who/what/when), never read full emails aloud unless asked. You cannot send emails, delete anything, or change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
@@ -959,16 +960,41 @@ function bestMatch(items, name){
   return items.find(i => norm(i.name) === n) || items.find(i => norm(i.name).startsWith(n)) ||
          items.find(i => norm(i.name).includes(n)) || items[0];
 }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Make sure the Apple Music web player is open and ready. If it isn't, open it and wait for it to load.
+async function ensureAppleMusic(){
+  try { return await extState(); }
+  catch (e) { if (!/isn.t open/i.test(e.message)) throw e; }
+  setStatus('Opening Apple Music…');
+  const url = 'https://music.apple.com/library/playlists';
+  let opened = false;
+  try { opened = !!(await helper('/open-url', { urls: [url] })); } catch (e) {}
+  if (!opened) window.open(url, '_blank');
+  for (let i = 0; i < 30; i++){            // wait up to 30 seconds for it to show up
+    await sleep(1000);
+    try { const st = await extState(); setStatus('Waiting for Apple Music to load…'); await sleep(3000); return st; } catch (e) {}
+  }
+  throw new Error("Apple Music took too long to load. Try again once it's open.");
+}
 async function playFromLibrary(kind, name){
-  await extState();
-  const r = await ext({ type: 'req', q: { kind: 'search', term: name } }, 10000);
-  const d = r.data || {};
+  await ensureAppleMusic();
+  // the library can take a few seconds to be searchable after Apple Music opens, so try a few times
+  let d = {};
+  for (let tries = 0; tries < 5; tries++){
+    try {
+      const r = await ext({ type: 'req', q: { kind: 'search', term: name } }, 10000);
+      d = r.data || {};
+      if (Object.keys(d).length) break;
+    } catch (e) { if (tries === 4) throw e; }
+    await sleep(2000);
+  }
   const pools = kind === 'playlist' ? [['playlists','library-playlists']] : kind === 'album' ? [['albums','library-albums']] : kind === 'song' ? [['songs','library-songs']]
               : [['playlists','library-playlists'], ['albums','library-albums'], ['songs','library-songs']];
   for (const [key, type] of pools){
     const hit = bestMatch(d[key], name);
     if (hit){
-      await ext({ type: 'req', q: { kind: 'play', type: hit.type || type, id: hit.id } }, 10000);
+      try { await ext({ type: 'req', q: { kind: 'play', type: hit.type || type, id: hit.id } }, 10000); }
+      catch (e) { await sleep(2000); await ext({ type: 'req', q: { kind: 'play', type: hit.type || type, id: hit.id } }, 10000); }   // one retry
       const what = type === 'library-playlists' ? 'playlist' : type === 'library-albums' ? 'album' : 'song';
       return `Playing ${hit.name}${hit.artist && what !== 'playlist' ? ' by ' + hit.artist : ''}${what === 'playlist' ? ' playlist' : ''}.`;
     }
@@ -976,7 +1002,7 @@ async function playFromLibrary(kind, name){
   return `I couldn't find "${name}" in your Apple Music library.`;
 }
 async function setShuffle(on){
-  const st = await extState();
+  const st = await ensureAppleMusic();
   if (!!st.shuffle !== on) await ext({ type: 'cmd', a: 'shuffle' });
   return on ? 'Shuffle on.' : 'Shuffle off.';
 }
@@ -1072,7 +1098,7 @@ async function askClaude(userText){
   history = stripThinking(history.slice(0, startLen - 1)).concat(history.slice(startLen - 1));
   const system = personality();   // same instructions for every step of this question
   try {
-    for (let step = 0; step < 5; step++){
+    for (let step = 0; step < 10; step++){   // up to 10 steps, so it can chain several actions
       const data = await callClaude(history, system);
       history.push({ role: 'assistant', content: data.content });
       if (data.stop_reason === 'tool_use'){
