@@ -732,9 +732,12 @@ const SHORTCUTS = {
 const HELPER = 'http://localhost:48724';
 async function helper(path, body){
   let r;
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000);   // never wait more than 5 seconds
   try {
-    r = await fetch(HELPER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-  } catch (e) { return null; }   // helper not running
+    // sent as plain text on purpose: it skips the browser's extra "permission check" request
+    r = await fetch(HELPER + path, { method: 'POST', body: JSON.stringify(body || {}), signal: ac.signal });
+  } catch (e) { return null; }   // helper not running (or not answering)
+  finally { clearTimeout(tm); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.ok) throw new Error(d.error || ('helper error ' + r.status));
   return d;
