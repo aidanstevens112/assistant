@@ -1,14 +1,18 @@
-// Tiny service worker: lets Edge install this page as an app
+// Tiny service worker: lets Chrome/Edge install Atlas as an app
 // and keeps it working offline after the first visit.
-const CACHE = 'assistant-v38';
+// Always tries the internet first, so updates show up right away.
+const CACHE = 'assistant-v39';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))));
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  // only cache this app's own files; let voice requests go straight through
+  // only this app's own files; voice, Gemini and helper requests go straight through
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
-  fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
-    .catch(() => caches.match(e.request)));
+    fetch(e.request).then(r => {
+      // only keep good copies: never save a "page not found" (404) as Atlas
+      if (r.ok){ const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); }
+      return r;
+    }).catch(() => caches.match(e.request)));
 });

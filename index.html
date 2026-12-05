@@ -55,6 +55,28 @@
     animation:blink 2.4s infinite}
   @keyframes blink{50%{opacity:.25}}
 
+  /* Standard / Live mode switch (top center) */
+  #modeBtn{position:fixed;z-index:28;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+    font:inherit;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#b9c3cd;cursor:pointer;
+    background:rgba(9,12,16,.7);border:1px solid var(--line);padding:8px 16px}
+  #modeBtn:hover{color:#fff;border-color:rgba(63,169,255,.6)}
+  #modeBtn i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim)}
+  #modeBtn .sep{color:var(--dim)}
+  #modeBtn .on{color:#fff}
+  #modeBtn.live{border-color:var(--accent);box-shadow:0 0 18px rgba(63,169,255,.35)}
+  #modeBtn.live i{background:var(--accent);box-shadow:0 0 10px var(--accent);animation:blink 1.2s infinite}
+  #modeBtn.connecting i{background:#e0b341;animation:blink .6s infinite}
+
+  /* "Should Atlas do this?" card */
+  #confirm{position:fixed;z-index:40;left:76px;bottom:9vh;width:min(520px,42vw);display:none;
+    background:rgba(9,12,16,.95);border:1px solid var(--accent);box-shadow:0 0 30px rgba(63,169,255,.25);padding:18px 22px}
+  #confirm.show{display:block}
+  #confirm .what{margin:10px 0 14px;font-size:15px;line-height:1.45;color:#f2f6f9;white-space:pre-wrap;word-break:break-word;max-height:30vh;overflow:auto}
+  #confirm .btns{display:flex;gap:10px}
+  #confirm button{font:inherit;font-size:12px;letter-spacing:.2em;cursor:pointer;padding:9px 18px;background:transparent;color:var(--silver);border:1px solid var(--line)}
+  #confirm button.yes{border-color:var(--accent);color:#fff}
+  #confirm .hint{margin-top:10px}
+
   /* ---------- 2. LAYOUT: name on the left, ring on the right ---------- */
   main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     gap:5vw;padding:0 6vw}
@@ -194,6 +216,13 @@
   <div id="bg"></div><div id="shade"></div>
   <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
   <div id="status" class="tag"><b></b>System online</div>
+  <button id="modeBtn" title="Switch between Standard mode and Live Audio mode"><i></i><span id="mStd" class="on">Standard</span><span class="sep">/</span><span id="mLive">Live audio</span></button>
+  <div id="confirm" role="dialog" aria-live="assertive">
+    <div class="tag">Atlas wants to</div>
+    <div class="what" id="confirmWhat"></div>
+    <div class="btns"><button class="yes" id="confirmYes">Allow</button><button id="confirmNo">Deny</button></div>
+    <div class="hint" id="confirmHint">Say "yes" or "no", or click. Cancels by itself in 30 seconds.</div>
+  </div>
   <button id="gear" class="hudIcon" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6 1.7 1.7 0 0 0 9.93 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></button>
 
   <main>
@@ -267,19 +296,12 @@
       </select>
       <label for="sGVoice">Gemini voice</label>
       <select id="sGVoice">
-        <option value="Iapetus">Iapetus (clear, default)</option>
-        <option value="Charon">Charon (calm, deep, informative)</option>
+        <option value="Charon">Charon (calm, deep, default)</option>
         <option value="Orus">Orus (firm)</option>
-        <option value="Fenrir">Fenrir (excitable)</option>
-        <option value="Algenib">Algenib (gravelly)</option>
-        <option value="Alnilam">Alnilam (firm)</option>
-        <option value="Enceladus">Enceladus (breathy)</option>
-        <option value="Puck">Puck (upbeat)</option>
-        <option value="Zephyr">Zephyr (bright)</option>
-        <option value="Kore">Kore (firm, female)</option>
-        <option value="Aoede">Aoede (breezy, female)</option>
+        <option value="Iapetus">Iapetus (clear)</option>
+        <option value="Schedar">Schedar (even)</option>
       </select>
-      <div class="hint">Your Gemini key is NOT typed here. It lives only on your PC, in Documents\Assistant\gemini-key.txt. If Gemini can't be reached, Atlas uses the built-in voice.</div>
+      <div class="hint">Atlas speaks with a British (en-GB) accent. Your Gemini key is NOT typed here. It lives only on your PC, in Documents\Assistant\gemini-key.txt. If Gemini can't be reached, Atlas uses the built-in voice.</div>
       <input id="sUseEl" type="checkbox" style="display:none">
       <label for="sElKey">ElevenLabs API key</label>
       <input id="sElKey" type="password" autocomplete="off" placeholder="Paste your key here (saved only on this computer)">
@@ -374,7 +396,7 @@ const DEFAULTS = {
   claudeKey: "",
   brain: "gemini-auto",
   voiceEngine: "gemini",   // gemini | elevenlabs | browser
-  gVoice: "Iapetus",       // which Gemini voice Atlas uses
+  gVoice: "Charon",        // which Gemini voice Atlas uses (British accent, see VOICE_STYLE)
   listen: false,
   wakeWord: "",
   followUp: 8,
@@ -398,9 +420,9 @@ function saveSettings(){
   catch(e){ return false; }   // usually means the background image is too big
 }
 let S = loadSettings();
-if (!S.iapetusSwitch){ S.iapetusSwitch = 1; S.gVoice = 'Iapetus'; saveSettings(); }   // Dec 2026: Iapetus is the default voice
+if (!S.britishSwitch){ S.britishSwitch = 1; S.gVoice = 'Charon'; saveSettings(); }   // Dec 2026: British Charon is the default voice
 if (!S.geminiSwitch){   // one-time move to Gemini for the brain and the voice (Dec 2026)
-  S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Iapetus'; saveSettings();
+  S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Charon'; saveSettings();
 }
 
 function applySettings(){
@@ -681,6 +703,7 @@ function helperPlayer(seconds){
   return v;
 }
 
+const VOICE_STYLE = 'Speak in a crisp, refined British Received Pronunciation accent\u2014calm, dry, witty, and composed like a mix of JARVIS and TARS.';
 /* ---- Gemini voice: the helper asks Gemini for the audio (key stays on the PC), then plays it with the music turned down ---- */
 async function speakGemini(text){
   if (synth) synth.cancel();
@@ -688,8 +711,7 @@ async function speakGemini(text){
   clearTimeout(hideTimer);
   const myId = ++speechId;
   const said = String(text).replace(/[*_#`]+/g, '').slice(0, 1500);
-  const d = await helper('/gemini-say', { text: said, voice: S.gVoice || 'Iapetus',
-    style: 'calm, confident and natural, with dry understated wit, at a brisk conversational pace', duck: S.duckPct || 8 }, 45000);
+  const d = await helper('/gemini-say', { text: said, voice: S.gVoice || 'Charon', style: VOICE_STYLE, lang: 'en-GB', duck: S.duckPct || 8 }, 45000);
   if (!d) throw new Error('the Atlas helper is not running');
   if (myId !== speechId) return;   // something newer is being said (the helper's next voice replaces this one)
   return playVoice(helperPlayer(d.seconds), said, {}, true);
@@ -825,7 +847,7 @@ function openSettings(){
   $('sUseEl').checked = !!S.useEl; $('sElKey').value = S.elKey || ''; $('sElVoice').value = S.elVoice || '';
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
-  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8);
+  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Charon'; $('sFollow').value = String(S.followUp ?? 8);
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('humorVal').textContent = S.humor + '%';
   $('sBlunt').value = S.blunt; $('bluntVal').textContent = S.blunt + '%';
@@ -969,6 +991,181 @@ async function moveWindow({ target, screen }){
     return 'Moved ' + d.moved + ' to the ' + screen + ' monitor.';
   } catch (e) { return e.message; }
 }
+
+/* =====================================================================
+   NEW ABILITIES (Dec 2026): memory, clipboard, screen, PC control
+   Everything runs through the Atlas helper on this PC. Anything that could
+   change or delete something asks you first (Allow / Deny card, or say yes / no).
+   ===================================================================== */
+TOOLS.push({ name: 'save_memory', description: 'Save something he asks you to remember ("remember that...", "add X to my list") in his private memory file on his PC. Use list for list items (e.g. list "groceries", "to-do", "movies"); leave list empty for plain facts. Save one fact or item per call.',
+  input_schema: { type: 'object', properties: { text: { type: 'string', description: 'The fact or list item, written clearly in third person when it is about him' }, list: { type: 'string', description: 'List name, only for list items' } }, required: ['text'] } });
+TOOLS.push({ name: 'get_memory', description: 'Read his saved memories, or one list ("what is on my grocery list"). Saved memories are also already shown in your instructions.',
+  input_schema: { type: 'object', properties: { list: { type: 'string', description: 'Only this list. Omit for everything.' } } } });
+TOOLS.push({ name: 'delete_memory', description: 'Forget a saved memory or remove an item from a list. Give the words of the item (text), and/or a list name. Giving only a list name clears that whole list.',
+  input_schema: { type: 'object', properties: { text: { type: 'string' }, list: { type: 'string' }, id: { type: 'string' } } } });
+TOOLS.push({ name: 'read_clipboard', description: 'Read the text he last copied (his clipboard). Use for "check what I copied", "summarize what I copied".',
+  input_schema: { type: 'object', properties: {} } });
+TOOLS.push({ name: 'write_clipboard', description: 'Put text on his clipboard so he can paste it. Use for "put that on my clipboard", "copy that for me".',
+  input_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } });
+TOOLS.push({ name: 'inspect_screen', description: 'Take a screenshot and look at it. target "screen" = the whole monitor his mouse is on (default), "window" = only the window he is using. Use for "look at my screen", "what is this error", "read this for me".',
+  input_schema: { type: 'object', properties: { target: { type: 'string', enum: ['screen', 'window'] } } } });
+TOOLS.push({ name: 'run_powershell', description: 'Run a PowerShell script on his Windows PC and get its output. Powerful: use for things the other tools cannot do (system info, settings, batch file work). He is asked to approve every script before it runs. Keep scripts short and safe; never delete files unless he clearly asked.',
+  input_schema: { type: 'object', properties: { script: { type: 'string', description: 'The PowerShell code' }, reason: { type: 'string', description: 'One short sentence saying what it does, shown to him for approval' } }, required: ['script', 'reason'] } });
+TOOLS.push({ name: 'manage_process', description: 'List open programs, start a program, or close one ("close Discord"). Closing asks him first. force=true only if a normal close did not work and he agreed.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'start', 'close'] }, name: { type: 'string', description: 'Program name, e.g. "discord", "excel", "spotify"' }, force: { type: 'boolean' } }, required: ['action'] } });
+TOOLS.push({ name: 'control_window', description: 'Focus, minimize, maximize, restore, snap to the left/right half of its monitor, or close an open window (closing asks first). target = words from the window title or the program name. action "list" lists open windows. To move a window to another monitor use move_window.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'focus', 'minimize', 'maximize', 'restore', 'snap_left', 'snap_right', 'close'] }, target: { type: 'string' } }, required: ['action'] } });
+TOOLS.push({ name: 'system_control', description: 'Lock the PC, put it to sleep (asks first), or set laptop screen brightness (0-100). For volume and mute use control_music.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['lock', 'sleep', 'brightness'] }, level: { type: 'integer' } }, required: ['action'] } });
+TOOLS.push({ name: 'type_text', description: 'Type text into whatever window he is using right now, as if typed on the keyboard.',
+  input_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } });
+TOOLS.push({ name: 'press_keys', description: 'Press a keyboard shortcut in the window he is using, e.g. "ctrl+c", "ctrl+shift+t", "alt+tab", "win+d", "enter", "f5".',
+  input_schema: { type: 'object', properties: { keys: { type: 'string' } }, required: ['keys'] } });
+TOOLS.push({ name: 'manage_files', description: 'Work with files in his user folders only (Documents, Desktop, Downloads, etc. Relative paths like "Documents/notes.txt" are fine). Actions: list (a folder), read (a text file), write (new text file; overwrite=true to replace one, asks first), append (add text to the end), mkdir, move, copy (dest = target folder or path). Changing actions ask him first. There is no delete.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'read', 'write', 'append', 'mkdir', 'move', 'copy'] }, path: { type: 'string' }, dest: { type: 'string' }, content: { type: 'string' }, overwrite: { type: 'boolean' } }, required: ['action', 'path'] } });
+
+// ---- "Should Atlas do this?" ----
+let pendingConfirm = null;
+function confirmAction(what, spokenAsk){
+  return new Promise(resolve => {
+    if (pendingConfirm) pendingConfirm(false);
+    const card = P('confirm');
+    P('confirmWhat').textContent = what;
+    P('confirmHint').textContent = live.on ? 'Click Allow or Deny. Cancels by itself in 30 seconds.' : 'Say "yes" or "no", or click. Cancels by itself in 30 seconds.';
+    card.classList.add('show');
+    let done = false;
+    const finish = ok => {
+      if (done) return; done = true;
+      clearTimeout(timer); card.classList.remove('show'); pendingConfirm = null;
+      P('confirmYes').onclick = P('confirmNo').onclick = null;
+      setStatus(ok ? 'Approved' : 'Cancelled');
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 30000);
+    P('confirmYes').onclick = () => finish(true);
+    P('confirmNo').onclick = () => finish(false);
+    pendingConfirm = finish;
+    if (!live.on){ speak(spokenAsk || 'Should I go ahead? Yes or no.'); }
+  });
+}
+function yesNo(t){
+  const r = normalize(t);
+  if (/^(yes|yeah|yep|yup|sure|do it|go ahead|allow|approve|confirm|ok|okay|affirmative|please do|yes please)\b/.test(r)) return true;
+  if (/^(no|nope|nah|don't|do not|deny|cancel|stop|negative|never mind|nevermind)\b/.test(r)) return false;
+  return null;
+}
+const DENIED = 'He denied this action, so it was NOT done. Do not try it another way.';
+
+// ---- memory, injected into every conversation ----
+async function memoryBlock(){
+  let d = null;
+  try { d = await helper('/memory', { action: 'list' }, 4000); } catch (e) {}
+  if (!d || !d.items || !d.items.length) return '';
+  const facts = d.items.filter(i => !i.list).map(i => '- ' + i.text);
+  const lists = {};
+  d.items.filter(i => i.list).forEach(i => { (lists[i.list] = lists[i.list] || []).push(i.text); });
+  let out = '\n\nThings he asked you to remember (saved on his PC; use them when relevant, never read them all out unprompted):';
+  if (facts.length) out += '\n' + facts.join('\n');
+  for (const [name, items] of Object.entries(lists)) out += `\nList "${name}": ` + items.join('; ');
+  return out;
+}
+
+async function pcTool(name, input){
+  const h = async (path, body, ms) => {
+    const d = await helper(path, body, ms || 20000);
+    if (!d) throw new Error("the Atlas helper isn't running on this PC");
+    return d;
+  };
+  switch (name){
+    case 'save_memory': {
+      const d = await h('/memory', { action: 'save', text: input.text, list: input.list || '' });
+      return d.note === 'already saved' ? 'That was already saved.' : (input.list ? `Added "${input.text}" to the ${input.list} list.` : 'Saved to memory: ' + input.text);
+    }
+    case 'get_memory': {
+      const d = await h('/memory', { action: 'list', list: input.list || '' });
+      if (!d.items || !d.items.length) return input.list ? `The ${input.list} list is empty.` : 'No saved memories yet.';
+      return d.items.map(i => (i.list ? '[' + i.list + '] ' : '') + i.text).join('\n');
+    }
+    case 'delete_memory': {
+      const d = await h('/memory', { action: 'delete', text: input.text || '', list: input.list || '', id: input.id || '' });
+      return d.deleted ? 'Forgot: ' + (d.removed || []).join('; ') : 'Nothing saved matched that.';
+    }
+    case 'read_clipboard': {
+      const d = await h('/clipboard', { action: 'get' });
+      if (!d.text) return d.image ? 'His clipboard holds an image, not text. (inspect_screen can look at his screen instead.)' : 'His clipboard is empty.';
+      return 'Clipboard text' + (d.cut ? ' (first 8000 characters)' : '') + ':\n' + d.text;
+    }
+    case 'write_clipboard': {
+      await h('/clipboard', { action: 'set', text: input.text || '' });
+      return 'Copied to his clipboard.';
+    }
+    case 'inspect_screen': {
+      setStatus('Looking at your screen…');
+      const d = await h('/screenshot', { target: input.target || 'screen', maxWidth: 1600 }, 20000);
+      return { text: `Screenshot of ${d.what} (${d.width}x${d.height}) is attached. Describe or answer from what you see.`, image: d.image };
+    }
+    case 'run_powershell': {
+      const ok = await confirmAction('Run PowerShell: ' + (input.reason || 'a script') + '\n\n' + String(input.script || '').slice(0, 1500),
+        'I need to run a PowerShell script to ' + String(input.reason || 'do that').replace(/\.$/, '') + '. Approve it? Yes or no.');
+      if (!ok) return DENIED;
+      setStatus('Running PowerShell…');
+      const d = await h('/run-ps', { script: input.script, seconds: 60 }, 75000);
+      return (d.finished ? 'Finished (exit code ' + d.exitCode + ').' : 'Stopped after 60 seconds.') + '\n' + (d.output || '(no output)');
+    }
+    case 'manage_process': {
+      if (input.action === 'close'){
+        const ok = await confirmAction('Close ' + input.name + (input.force ? ' (force-quit, unsaved work is lost)' : ''), `Close ${input.name}? Yes or no.`);
+        if (!ok) return DENIED;
+      }
+      const d = await h('/process', { action: input.action || 'list', name: input.name || '', force: !!input.force });
+      if (input.action === 'start') return 'Started ' + d.started + '.';
+      if (input.action === 'close') return d.stillOpen ? `Asked ${d.name} to close, but ${d.stillOpen} window(s) are still open (maybe an unsaved-changes prompt).` : `Closed ${d.name}.`;
+      return 'Open programs:\n' + (d.programs || []).join('\n');
+    }
+    case 'control_window': {
+      if (input.action === 'close'){
+        const ok = await confirmAction('Close the window "' + input.target + '"', `Close the ${input.target} window? Yes or no.`);
+        if (!ok) return DENIED;
+      }
+      const d = await h('/window', { action: input.action, target: input.target || '' });
+      if (input.action === 'list') return 'Open windows:\n' + (d.windows || []).join('\n');
+      return `Done: ${String(input.action).replace('_', ' ')} "${d.window}".`;
+    }
+    case 'system_control': {
+      if (input.action === 'sleep'){
+        const ok = await confirmAction('Put the PC to sleep', 'Put the PC to sleep? Yes or no.');
+        if (!ok) return DENIED;
+      }
+      const d = await h('/system', { action: input.action, level: input.level });
+      return d.ok === false ? d.error : 'Done: ' + d.done + '.';
+    }
+    case 'type_text': {
+      const d = await h('/keys', { text: input.text || '' });
+      return `Typed ${d.typed} characters into "${d.into}".`;
+    }
+    case 'press_keys': {
+      const d = await h('/keys', { keys: input.keys || '' });
+      return `Pressed ${d.pressed} in "${d.into}".`;
+    }
+    case 'manage_files': {
+      const a = input.action;
+      if (['write', 'append', 'move', 'copy'].includes(a)){
+        const desc = a === 'write' ? `${input.overwrite ? 'Overwrite' : 'Create'} the file ${input.path}` + (input.content ? '\n\n' + String(input.content).slice(0, 600) : '')
+          : a === 'append' ? `Add text to the end of ${input.path}` + (input.content ? '\n\n' + String(input.content).slice(0, 600) : '')
+          : `${a === 'move' ? 'Move' : 'Copy'} ${input.path} to ${input.dest}${input.overwrite ? ' (replacing what is there)' : ''}`;
+        const ok = await confirmAction(desc, `${a === 'move' ? 'Move' : a === 'copy' ? 'Copy' : a === 'append' ? 'Add to' : 'Write'} that file? Yes or no.`);
+        if (!ok) return DENIED;
+      }
+      const d = await h('/files', { action: a, path: input.path, dest: input.dest || '', content: input.content || '', overwrite: !!input.overwrite });
+      if (a === 'list') return 'Folder ' + d.path + ':\n' + ((d.items || []).join('\n') || '(empty)');
+      if (a === 'read') return 'File ' + d.path + ':\n' + d.text;
+      if (a === 'move' || a === 'copy') return `${a === 'move' ? 'Moved' : 'Copied'} to ${d.to}.`;
+      return 'Done: ' + d.done + ' ' + d.path;
+    }
+  }
+  return null;
+}
+
 const WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 5 };
 let webSearchOk = true;   // turned off automatically if the API rejects it
 
@@ -1410,6 +1607,9 @@ async function runTool(name, input){
     if (name === 'discord_music') return await discordMusic(input);
     if (name === 'show_player') return input.open === false ? closePlayer() : openPlayer();
     if (name === 'music_library') return await musicLibrary(input);
+    if (name === 'exit_live_mode'){ setTimeout(() => stopLive('asked'), 2500); return 'Leaving Live mode. Say goodbye in a few words.'; }
+    const pc = await pcTool(name, input);
+    if (pc !== null) return pc;
     return 'Unknown tool.';
   } catch (e) { return 'Error: ' + e.message; }
 }
@@ -1475,11 +1675,13 @@ async function attempt(model, system){
       const results = [];
       for (const block of data.content){
         if (block.type !== 'tool_use') continue;
-        const out = String(await runTool(block.name, block.input || {}));
+        const raw = await runTool(block.name, block.input || {});
+        const out = raw && typeof raw === 'object' ? String(raw.text) : String(raw);
         // emails/calendar contain other people's words, so don't judge those as failures
         if (!/^get_(recent_emails|calendar_events)$/.test(block.name) && looksFailed(out.slice(0, 160))) failed = true;
         log.push(`${block.name} ${JSON.stringify(block.input || {})} -> ${out.slice(0, 200)}`);
-        results.push({ type: 'tool_result', tool_use_id: block.id, content: out });
+        results.push({ type: 'tool_result', tool_use_id: block.id, content: raw && raw.image
+          ? [{ type: 'text', text: out }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: raw.image } }] : out });
       }
       history.push({ role: 'user', content: results });
       continue;
@@ -1502,6 +1704,14 @@ const G_LITE = 'gemini-3.5-flash-lite', G_FLASH = 'gemini-3.8-flash';
 let gHistory = [];      // the conversation so far, in Gemini's format
 let gMode = 3;          // 3: Google Search + tools (+combo setting), 2: Search + tools, 1: tools only (lowered automatically if Google rejects it)
 let gThinkOk = true;    // ask for quick thinking (dropped automatically if a model rejects it)
+let gImgMode = 'inside'; // how screenshots are handed to Gemini (switches to 'beside' automatically if rejected)
+// Screenshots are big: after a question is answered, keep only a note that there was one
+function gDropImages(){
+  for (const c of gHistory) for (const p of (c.parts || [])){
+    if (p.inlineData && /^image\//.test(p.inlineData.mimeType || '')){ delete p.inlineData; p.text = '[screenshot]'; }
+    if (p.functionResponse && p.functionResponse.parts) delete p.functionResponse.parts;
+  }
+}
 
 // Gemini wants the same tool list, written slightly differently
 function gSchema(x){
@@ -1545,6 +1755,13 @@ async function callGemini(model, system){
     const msg = (body.error && body.error.message) || ('error ' + d.status);
     if (d.status === 400){
       if (gThinkOk && /think/i.test(msg)){ gThinkOk = false; continue; }
+      if (gImgMode === 'inside' && JSON.stringify(gHistory).includes('"parts":[{"inlineData"') && /part|inline|function_?response|image/i.test(msg)){
+        gImgMode = 'beside';
+        for (const c of gHistory) for (const p of (c.parts || []).slice()){
+          if (p.functionResponse && p.functionResponse.parts){ c.parts.push(...p.functionResponse.parts); delete p.functionResponse.parts; }
+        }
+        console.info('[atlas] Gemini wanted the screenshot beside the tool answer:', msg); continue;
+      }
       if (gMode > 1){ gMode--; console.info('[atlas] Gemini rejected a setting, trying simpler request (mode ' + gMode + '):', msg); continue; }
     }
     throw new GeminiError(msg, d.status);
@@ -1566,12 +1783,16 @@ async function gAttempt(model, system){
       const parts = [];
       for (const c of calls){
         const fc = c.functionCall;
-        const out = String(await runTool(fc.name, fc.args || {}));
+        const raw = await runTool(fc.name, fc.args || {});
+        const out = raw && typeof raw === 'object' ? String(raw.text) : String(raw);
         if (!/^get_(recent_emails|calendar_events)$/.test(fc.name) && looksFailed(out.slice(0, 160))) failed = true;
         log.push(`${fc.name} ${JSON.stringify(fc.args || {})} -> ${out.slice(0, 200)}`);
         const fr = { name: fc.name, response: { result: out } };
         if (fc.id) fr.id = fc.id;
+        const img = raw && typeof raw === 'object' && raw.image ? { inlineData: { mimeType: 'image/jpeg', data: raw.image } } : null;
+        if (img && gImgMode === 'inside') fr.parts = [img];        // the picture travels with the tool's answer
         parts.push({ functionResponse: fr });
+        if (img && gImgMode === 'beside') parts.push(img);
       }
       gHistory.push({ role: 'user', parts });
       continue;
@@ -1589,7 +1810,7 @@ async function askGemini(userText){
   const isUserText = c => c.role === 'user' && c.parts && c.parts.some(p => typeof p.text === 'string');
   while (gHistory.length > 16 || (gHistory.length && !isUserText(gHistory[0]))) gHistory.shift();
   const startLen = gHistory.length;
-  const system = personality();
+  const system = personality() + await memoryBlock();
   const auto = !S.brain || S.brain === 'gemini-auto';
   const model = auto ? (looksComplex(userText) ? G_FLASH : G_LITE) : S.brain;
   const canUpgrade = auto && model === G_LITE;
@@ -1609,9 +1830,11 @@ async function askGemini(userText){
         : '';
       res = await gAttempt(G_FLASH, system + note);
     }
+    gDropImages();
     return res.reply;
   } catch (e) {
     gHistory.splice(startLen - 1);   // forget the failed turn
+    gDropImages();
     throw e;
   }
 }
@@ -1646,7 +1869,7 @@ async function askClaude(userText){
   const startLen = history.length;
   // earlier turns: remove their thinking blocks (they'd be rejected)
   history = stripThinking(history.slice(0, startLen - 1)).concat(history.slice(startLen - 1));
-  const system = personality();   // same instructions for every step of this question
+  const system = personality() + await memoryBlock();   // same instructions for every step of this question
   const model = pickModel(userText);
   const canUpgrade = !String(S.brain || '').startsWith('claude') && model === HAIKU;
   try {
@@ -2047,6 +2270,9 @@ function quickPlayer(text){
 async function handleRequest(text){
   text = fixSpeech(text.trim());
   if (!text) return;
+  if (/^(please )?(switch|go|change|turn)( on| over)?( to| into)? (the )?live( audio)?( mode)?( on)?\.?$|^(start|enter|begin) (the )?live( audio)?( mode)?\.?$|^live mode( on)?\.?$/i.test(text.trim())){
+    startLive(); return;
+  }
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
   let reply = quickPlayer(text) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
@@ -2083,6 +2309,11 @@ function normalize(t){ return t.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').repla
 
 function onHeard(transcript){
   const t = normalize(transcript), w = normalize(wakeName());
+  if (pendingConfirm){                               // waiting for "yes" or "no" about an action
+    const yn = yesNo(w && t.startsWith(w) ? t.slice(w.length) : t);
+    if (yn !== null) pendingConfirm(yn);
+    return;
+  }
   if (awaitingCommand){
     // drop the name if he said it anyway ("Atlas, skip this")
     let req = transcript.trim();
@@ -2156,6 +2387,267 @@ document.addEventListener('keydown', e => {
     awaitTimer = setTimeout(() => { awaitingCommand = false; setStatus(listenLabel()); }, 8000);
   }
 });
+
+
+/* =====================================================================
+   WAKE BUTTON: mouse side button 4 (back) or Alt+Space, from anywhere in Windows.
+   The helper watches for the press and tells this page through a little event
+   stream on localhost:48726. Pressing it = "Atlas, ..." without saying the name.
+   ===================================================================== */
+function beep(freq, ms){
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + ms / 1000);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + ms / 1000 + 0.05);
+  } catch (e) {}
+}
+function wakeNow(){
+  if (live.on || live.connecting) return;           // Live mode is already listening
+  // stop talking if it was mid-sentence, then listen for a request (no name needed)
+  if (synth) synth.cancel();
+  if (currentAudio){ currentAudio.pause(); currentAudio = null; }
+  speaking = false;
+  if (!rec) { S.listen = true; startListening(); }
+  resumeListening();
+  followUpNext = false;
+  awaitingCommand = true; inFollowUp = false; setStatus('Listening…'); energy = 1;
+  clearTimeout(awaitTimer);
+  awaitTimer = setTimeout(() => { awaitingCommand = false; setStatus(listenLabel()); }, 9000);
+  beep(880, 120);
+}
+let wakeSrc = null;
+function connectWake(){
+  try {
+    wakeSrc = new EventSource('http://localhost:48726/events');
+    wakeSrc.addEventListener('wake', () => wakeNow());
+    wakeSrc.addEventListener('hello', () => console.info('[atlas] Wake button connected (mouse side button 4 or Alt+Space).'));
+    // EventSource reconnects by itself if the helper restarts
+  } catch (e) { console.info('[atlas] Wake button not available:', e.message); }
+}
+connectWake();
+
+/* =====================================================================
+   LIVE AUDIO MODE (Gemini Live): talk back and forth naturally, interrupt anytime.
+   - Off every time Atlas opens (Standard mode costs nothing while idle).
+   - The helper gets a short-lived, single-use pass from Google, so your real key
+     never reaches this page.
+   - Turns itself off after 45 seconds with nobody talking.
+   ===================================================================== */
+const LIVE_MODEL = 'models/gemini-3.8-live';
+const LIVE_IDLE_MS = 45000;
+const live = { on: false, connecting: false, ws: null, mic: null, inCtx: null, outCtx: null, node: null, src: null,
+               playAt: 0, sources: [], lastActive: 0, idleTimer: null, musicWasPlaying: false, levelIn: 0, setupDone: false };
+
+function setModeUI(){
+  const b = P('modeBtn');
+  b.classList.toggle('live', live.on);
+  b.classList.toggle('connecting', live.connecting);
+  P('mStd').classList.toggle('on', !live.on && !live.connecting);
+  P('mLive').classList.toggle('on', live.on || live.connecting);
+  P('mLive').textContent = live.connecting ? 'Connecting…' : live.on ? 'Live audio · on' : 'Live audio';
+}
+P('modeBtn').onclick = () => { (live.on || live.connecting) ? stopLive('button') : startLive(); };
+
+function b64FromBytes(u8){ let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function bytesFromB64(b){ const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+
+// Turns the microphone into 16 kHz, 16-bit chunks for Gemini (runs in a small audio worker)
+const MIC_WORKLET = `
+class AtlasMic extends AudioWorkletProcessor {
+  constructor(){ super(); this.buf = []; this.ratio = sampleRate / 16000; this.pos = 0; }
+  process(inputs){
+    const ch = inputs[0] && inputs[0][0];
+    if (ch){
+      let sum = 0;
+      for (let i = 0; i < ch.length; i++) sum += ch[i] * ch[i];
+      while (this.pos < ch.length){ this.buf.push(ch[Math.floor(this.pos)]); this.pos += this.ratio; }
+      this.pos -= ch.length;
+      if (this.buf.length >= 1600){                     // every 100 ms
+        const out = new Int16Array(this.buf.length);
+        for (let i = 0; i < this.buf.length; i++){ const v = Math.max(-1, Math.min(1, this.buf[i])); out[i] = v < 0 ? v * 0x8000 : v * 0x7FFF; }
+        this.port.postMessage({ pcm: out.buffer, level: Math.sqrt(sum / ch.length) }, [out.buffer]);
+        this.buf = [];
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('atlas-mic', AtlasMic);`;
+
+async function liveSystem(){
+  return personality() + await memoryBlock() +
+    '\n\nYou are in LIVE voice mode: a natural spoken back-and-forth. Speak with a crisp, refined British Received Pronunciation accent: calm, dry, witty and composed, like a mix of JARVIS and TARS. Keep answers short unless he asks for more, and let him interrupt. When he says "exit live mode", "stop live mode", "go back to standard" or says goodbye, call exit_live_mode.';
+}
+function liveTools(){
+  const fns = gFunctions();
+  fns.push({ name: 'exit_live_mode', description: 'Leave Live voice mode and go back to Standard mode. Use when he says exit/stop live mode, go back to standard, or goodbye.' });
+  return [{ googleSearch: {} }, { functionDeclarations: fns }];
+}
+
+async function startLive(){
+  if (live.on || live.connecting) return;
+  live.connecting = true; setModeUI(); setStatus('Connecting Live audio…');
+  try {
+    // 1) a single-use pass from the helper (the real key stays on the PC)
+    const t = await helper('/live-token', {}, 20000);
+    if (!t) throw new Error("the Atlas helper isn't running");
+    // 2) stop the wake-word listener and Atlas's normal voice while Live mode has the mic
+    pauseListening(); stopListening();
+    if (synth) synth.cancel();
+    if (currentAudio){ currentAudio.pause(); currentAudio = null; }
+    // 3) pause music so Atlas can hear you (it comes back when Live mode ends)
+    live.musicWasPlaying = false;
+    try { const st = await bridge('status'); if (st.playing){ live.musicWasPlaying = true; await bridge('pause'); } } catch (e) {}
+    // 4) microphone + speakers
+    live.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    live.inCtx = new AudioContext();
+    live.outCtx = new AudioContext({ sampleRate: 24000 });
+    const url = URL.createObjectURL(new Blob([MIC_WORKLET], { type: 'application/javascript' }));
+    await live.inCtx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    live.src = live.inCtx.createMediaStreamSource(live.mic);
+    live.node = new AudioWorkletNode(live.inCtx, 'atlas-mic');
+    live.src.connect(live.node);
+    // 5) open the connection to Gemini Live
+    const ws = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(t.token));
+    live.ws = ws; live.setupDone = false;
+    const system = await liveSystem();
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ setup: {
+        model: LIVE_MODEL,
+        generationConfig: { responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: S.gVoice || 'Charon' } }, languageCode: 'en-GB' } },
+        systemInstruction: { parts: [{ text: system }] },
+        tools: liveTools(),
+        inputAudioTranscription: {}, outputAudioTranscription: {}
+      } }));
+    };
+    ws.onmessage = ev => onLiveMessage(ev);
+    ws.onerror = () => console.warn('[atlas] Live connection error');
+    ws.onclose = ev => {
+      const why = ev.reason || ('code ' + ev.code);
+      if (live.on || live.connecting){
+        console.warn('[atlas] Live connection closed:', why);
+        stopLive(live.setupDone ? 'closed' : 'failed', why);
+      }
+    };
+    live.node.port.onmessage = e => {
+      live.levelIn = e.data.level;
+      if (e.data.level > 0.02) live.lastActive = Date.now();     // someone is talking
+      if (live.ws && live.ws.readyState === 1 && live.setupDone)
+        live.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromBytes(new Uint8Array(e.data.pcm)), mimeType: 'audio/pcm;rate=16000' } } }));
+    };
+  } catch (e) {
+    console.warn('[atlas] Live mode could not start:', e);
+    const msg = /NO_KEY/.test(e.message) ? "Live mode needs your Gemini key in the key file first."
+      : /Permission|NotAllowed/i.test(e.name + e.message) ? 'Live mode needs microphone access. Allow it in the address bar.'
+      : "Live mode couldn't connect: " + e.message;
+    await stopLive('failed', msg);
+  }
+}
+
+async function onLiveMessage(ev){
+  let m;
+  try { m = JSON.parse(typeof ev.data === 'string' ? ev.data : await ev.data.text()); } catch (e) { return; }
+  if (m.setupComplete){
+    live.setupDone = true; live.connecting = false; live.on = true; live.lastActive = Date.now();
+    setModeUI(); setStatus('Live audio · just talk'); beep(660, 90); setTimeout(() => beep(990, 120), 110);
+    clearInterval(live.idleTimer);
+    live.idleTimer = setInterval(() => {
+      if (live.on && Date.now() - live.lastActive > LIVE_IDLE_MS && live.playAt <= live.outCtx.currentTime) stopLive('idle');
+    }, 2000);
+    return;
+  }
+  const sc = m.serverContent;
+  if (sc){
+    if (sc.interrupted){                                  // he talked over Atlas: stop playing at once
+      for (const s of live.sources) try { s.stop(); } catch (e) {}
+      live.sources = []; live.playAt = 0;
+    }
+    const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+    for (const p of parts) if (p.inlineData && /audio/.test(p.inlineData.mimeType || 'audio')) playLiveAudio(p.inlineData.data);
+    if (sc.inputTranscription && sc.inputTranscription.text){
+      live.lastActive = Date.now();
+      const said = sc.inputTranscription.text.trim();
+      if (said) showWords('“' + said + '”', true);
+      if (/\b(exit|stop|end|leave|close) (the )?live( audio)?( mode)?\b|\b(go )?back to standard\b/i.test(said)) setTimeout(() => stopLive('asked'), 1500);
+    }
+    if (sc.outputTranscription && sc.outputTranscription.text){
+      live.lastActive = Date.now();
+      liveCaption(sc.outputTranscription.text);
+    }
+    if (sc.turnComplete) live.captionDone = true;
+  }
+  if (m.toolCall && m.toolCall.functionCalls){
+    live.lastActive = Date.now();
+    const responses = [];
+    for (const fc of m.toolCall.functionCalls){
+      const raw = await runTool(fc.name, fc.args || {});
+      const out = raw && typeof raw === 'object' ? String(raw.text) : String(raw);
+      if (raw && raw.image && live.ws && live.ws.readyState === 1)    // show Gemini the screenshot
+        live.ws.send(JSON.stringify({ realtimeInput: { video: { data: raw.image, mimeType: 'image/jpeg' } } }));
+      responses.push({ id: fc.id, name: fc.name, response: { result: out } });
+    }
+    if (live.ws && live.ws.readyState === 1) live.ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+    if (live.on) setStatus('Live audio · just talk');
+  }
+  if (m.goAway) console.info('[atlas] Live session ending soon (Google limit).');
+}
+
+// Atlas's words appear in the bubble as it speaks
+function liveCaption(txt){
+  if (live.captionDone){ bubble.innerHTML = ''; live.captionDone = false; }
+  const s = document.createElement('span'); s.className = 'w on'; s.textContent = txt;
+  bubble.appendChild(s); bubble.classList.add('show');
+  clearTimeout(hideTimer); hideTimer = setTimeout(() => bubble.classList.remove('show'), 9000);
+}
+
+function playLiveAudio(b64){
+  const ctx = live.outCtx; if (!ctx) return;
+  const u8 = bytesFromB64(b64);
+  const pcm = new Int16Array(u8.buffer, u8.byteOffset, Math.floor(u8.byteLength / 2));
+  const buf = ctx.createBuffer(1, pcm.length, 24000);
+  const ch = buf.getChannelData(0);
+  let sum = 0;
+  for (let i = 0; i < pcm.length; i++){ ch[i] = pcm[i] / 32768; sum += ch[i] * ch[i]; }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+  const at = Math.max(ctx.currentTime + 0.03, live.playAt);
+  src.start(at); live.playAt = at + buf.duration;
+  live.sources.push(src);
+  src.onended = () => { live.sources = live.sources.filter(x => x !== src); };
+  energy = Math.max(energy, Math.min(1, Math.sqrt(sum / Math.max(1, pcm.length)) * 5));
+  live.lastActive = Date.now();
+}
+
+async function stopLive(why, detail){
+  const wasOn = live.on || live.connecting;
+  live.on = false; live.connecting = false; live.setupDone = false;
+  clearInterval(live.idleTimer);
+  if (live.ws){ try { live.ws.onclose = null; live.ws.close(); } catch (e) {} live.ws = null; }
+  for (const s of live.sources) try { s.stop(); } catch (e) {}
+  live.sources = []; live.playAt = 0;
+  try { if (live.node) live.node.disconnect(); if (live.src) live.src.disconnect(); } catch (e) {}
+  if (live.mic) live.mic.getTracks().forEach(t => t.stop());
+  try { if (live.inCtx) await live.inCtx.close(); if (live.outCtx) await live.outCtx.close(); } catch (e) {}
+  live.mic = live.inCtx = live.outCtx = live.node = live.src = null;
+  if (pendingConfirm) pendingConfirm(false);
+  setModeUI();
+  if (!wasOn) return;
+  if (live.musicWasPlaying){ live.musicWasPlaying = false; bridge('play').catch(() => {}); }
+  // back to Standard mode: wake-word listening on again
+  paused = false;
+  if (S.listen) startListening(); else setStatus(listenLabel());
+  const note = why === 'idle' ? 'Live mode switched off after 45 seconds of quiet.'
+    : why === 'failed' ? (detail || "Live mode couldn't connect.")
+    : why === 'closed' ? 'Live mode ended (' + (detail || 'connection closed') + ').'
+    : '';
+  if (note){ showWords(note, true); if (why === 'failed') speak(note); }
+  setStatus(listenLabel());
+}
+setModeUI();
 
 /* ---- On startup: greet out loud. If sound is blocked, show WAKE. ---- */
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(()=>{}); }
