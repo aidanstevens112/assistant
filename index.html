@@ -114,6 +114,74 @@
   #bgPreview{margin-top:8px;height:60px;background-size:cover;background-position:center;
     border:1px solid var(--line);display:none}
 
+
+  /* ---------- 3. DISPLAY PANEL: Atlas shows things here (the Player now; more later) ---------- */
+  #playerBtn{position:fixed;z-index:28;top:22px;right:108px;background:none;border:0;color:var(--dim);
+    font-size:21px;cursor:pointer}
+  #playerBtn:hover,#playerBtn.on{color:var(--accent);text-shadow:0 0 10px rgba(63,169,255,.6)}
+  #panel{position:fixed;z-index:6;top:70px;bottom:70px;left:76px;width:min(58vw,1000px);display:none;
+    flex-direction:column;border:1px solid var(--line);background:rgba(9,12,16,.84);backdrop-filter:blur(8px);
+    opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s}
+  #panel::before,#panel::after{content:"";position:absolute;width:18px;height:18px;border:1px solid var(--accent);opacity:.55}
+  #panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+  #panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+  body.paneled #panel{display:flex}
+  body.paneled.panel-in #panel{opacity:1;transform:none}
+  body.paneled main{justify-content:flex-end;padding-right:4vw}
+  body.paneled .left{display:none}
+  body.paneled .right{width:min(30vw,50vh)}
+  .pHead{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .pHead b{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:10px;
+    box-shadow:0 0 8px var(--accent);animation:blink 2.4s infinite}
+  #pClose{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;letter-spacing:.2em}
+  #pClose:hover{color:#fff}
+
+  /* the Player */
+  .np{display:flex;gap:28px;padding:24px 26px 18px;align-items:center}
+  .art{position:relative;flex:0 0 auto;width:clamp(120px,14vw,220px);aspect-ratio:1;border:1px solid var(--line);
+    background:#070a0d;box-shadow:0 0 34px rgba(63,169,255,.12);overflow:hidden}
+  .art img{width:100%;height:100%;object-fit:cover;display:none}
+  .art.has img{display:block}
+  #npArtEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:42px}
+  .art.has #npArtEmpty{display:none}
+  .npInfo{flex:1;min-width:0}
+  #npTitle{font-size:clamp(22px,2.6vw,40px);font-weight:300;letter-spacing:.06em;margin:8px 0 6px;color:#f2f6f9;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #npArtist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog{display:flex;align-items:center;gap:12px;margin-top:20px;font-size:12px;color:var(--dim);letter-spacing:.08em}
+  #npBar{flex:1;height:3px;background:rgba(160,175,190,.18);cursor:pointer;position:relative}
+  #npBar:hover{height:5px}
+  #npFill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .ctrls{display:flex;align-items:center;gap:12px;margin-top:18px}
+  .ctrls button{background:transparent;border:1px solid var(--line);color:var(--silver);width:44px;height:38px;
+    font-size:15px;cursor:pointer}
+  .ctrls button:hover{border-color:var(--accent);color:#fff}
+  #npPlay{width:58px;border-color:var(--accent);color:#fff;box-shadow:0 0 14px rgba(63,169,255,.25)}
+  .vol{display:flex;align-items:center;gap:10px;margin-left:auto}
+  #npVol{width:min(140px,12vw);accent-color:var(--accent)}
+  .pTabs{display:flex;gap:4px;padding:0 26px;border-bottom:1px solid var(--line)}
+  .pTabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font:inherit;
+    font-size:12px;letter-spacing:.28em;padding:12px 14px;cursor:pointer}
+  .pTabs button.on{color:#fff;border-bottom-color:var(--accent)}
+  .pBody{flex:1;min-height:0;position:relative}
+  .tab{position:absolute;inset:0;overflow:auto;padding:18px 26px;display:none}
+  .tab.on{display:block}
+  .tab::-webkit-scrollbar{width:6px}.tab::-webkit-scrollbar-thumb{background:var(--line)}
+  #lyr{font-size:clamp(17px,1.7vw,26px);line-height:1.55;padding:22vh 0}
+  #lyr.plain{padding:4px 0;font-size:clamp(15px,1.3vw,19px);color:var(--silver)}
+  .ln{opacity:.22;cursor:pointer;transition:opacity .25s,color .25s,text-shadow .25s;padding:3px 0}
+  .ln:hover{opacity:.5}
+  .ln.on{opacity:1;color:#fff;text-shadow:0 0 14px rgba(63,169,255,.45)}
+  .pMsg{color:var(--dim);font-size:13px;letter-spacing:.12em;padding:8px 0}
+  .rowItem{display:flex;align-items:center;gap:14px;padding:11px 12px;border:1px solid transparent;cursor:pointer}
+  .rowItem:hover{border-color:var(--line);background:rgba(63,169,255,.06)}
+  .rowItem .k{flex:0 0 74px;font-size:10px;letter-spacing:.22em;color:var(--accent)}
+  .rowItem .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rowItem .a{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+  #srchIn{width:100%;box-sizing:border-box;background:#07090c;color:var(--silver);border:1px solid var(--line);
+    padding:11px 12px;font:inherit;font-size:15px;letter-spacing:.04em;margin-bottom:12px;outline:none}
+  #srchIn:focus{border-color:var(--accent)}
+
   @media (max-width:800px){ main{flex-direction:column;gap:2vh} .right{width:min(80vw,50vh)} }
 </style>
 </head>
@@ -138,6 +206,37 @@
       <div id="bubble" aria-live="polite"></div>
     </div>
   </main>
+
+
+  <!-- ---------- DISPLAY PANEL: the Atlas Player (more panels can go here later) ---------- -->
+  <button id="playerBtn" title="Atlas Player" aria-label="Atlas Player">&#9835;</button>
+  <section id="panel" aria-label="Atlas Player">
+    <header class="pHead"><span class="tag"><b></b><span id="pTitle">Audio // YouTube Music</span></span>
+      <button id="pClose" title="Close the player">&#10005;</button></header>
+    <div class="np">
+      <div class="art" id="npArtBox"><img id="npArt" alt=""><div id="npArtEmpty">&#9835;</div></div>
+      <div class="npInfo">
+        <div class="tag" id="npState">Standing by</div>
+        <div id="npTitle">Nothing playing</div>
+        <div id="npArtist" class="tag"></div>
+        <div class="prog"><span id="npPos">0:00</span><div id="npBar" title="Click to jump"><i id="npFill"></i></div><span id="npDur">0:00</span></div>
+        <div class="ctrls">
+          <button data-a="previous" title="Previous">&#9198;</button>
+          <button id="npPlay" data-a="playpause" title="Play / pause">&#9654;</button>
+          <button data-a="next" title="Next">&#9197;</button>
+          <span class="vol"><span class="tag">Vol</span><input id="npVol" type="range" min="0" max="100" step="2"></span>
+        </div>
+      </div>
+    </div>
+    <nav class="pTabs">
+      <button data-t="tLyrics" class="on">LYRICS</button><button data-t="tLists">PLAYLISTS</button><button data-t="tSearch">SEARCH</button>
+    </nav>
+    <div class="pBody">
+      <div id="tLyrics" class="tab on"><div id="lyr" class="plain"><div class="pMsg">Lyrics show up here.</div></div></div>
+      <div id="tLists" class="tab"><div class="pMsg">Loading your playlists…</div></div>
+      <div id="tSearch" class="tab"><input id="srchIn" placeholder="Search YouTube Music, then press Enter" autocomplete="off"><div id="srchOut"></div></div>
+    </div>
+  </section>
 
   <div id="wake"><button id="wakeBtn">WAKE</button></div>
 
@@ -732,6 +831,8 @@ const TOOLS = [
 ];
 TOOLS.push({ name: 'control_music', description: 'Control whatever music is playing on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play, pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Cannot pick a specific song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
+TOOLS.push({ name: 'show_player', description: 'Open or close the Atlas Player panel on his screen (now playing, album art, synced lyrics, his YouTube Music playlists and search).',
+  input_schema: { type: 'object', properties: { open: { type: 'boolean' } }, required: ['open'] } });
 TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known). bot_on / bot_off turn the bot program itself on or off; bot_status says whether it is running.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status','bot_on','bot_off','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
 TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player. Open YouTube Music (his installed Chrome app), or open its search results for a song, artist, album or playlist (include the artist when known, e.g. "Sunflower Post Malone"). Use this for any "play X" request unless he explicitly says Apple Music. It finds it in his YouTube Music app and presses play (his own playlists like "Studying" come from his library).',
@@ -1188,6 +1289,7 @@ async function runTool(name, input){
     if (name === 'control_music') return await controlMusic(input);
     if (name === 'youtube_music') return await youtubeMusic(input);
     if (name === 'discord_music') return await discordMusic(input);
+    if (name === 'show_player') return input.open === false ? closePlayer() : openPlayer();
     if (name === 'music_library') return await musicLibrary(input);
     return 'Unknown tool.';
   } catch (e) { return 'Error: ' + e.message; }
@@ -1404,12 +1506,242 @@ const SPEECH_FIXES = [
 ];
 function fixSpeech(t){ for (const [from, to] of SPEECH_FIXES) t = t.replace(from, to); return t; }
 
+/* =====================================================================
+   ATLAS PLAYER: a cleaner screen for YouTube Music.
+   YouTube Music does ALL the playing (so every play counts toward your Recap);
+   this only shows what's playing and sends it commands:
+     - now playing, album art and position come from the Dynamic Island (localhost:48723)
+     - playlists / search / "play this" go through the Atlas helper (localhost:48724)
+     - lyrics come from LRCLIB (free public lyrics, synced when available)
+   ===================================================================== */
+const ISLAND = 'http://localhost:48723';
+const P = id => document.getElementById(id);
+let playerOpen = false, npTimer = null, npTick = null, np = null, npAt = 0;
+let npArtKey = null, npArtUrl = null, npSongKey = '', lyrLines = null, lyrOn = -1, npDragVol = false;
+
+function fmtTime(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+async function islandGet(path){
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
+  try { const r = await fetch(ISLAND + path, { signal: ac.signal }); return r; } finally { clearTimeout(tm); }
+}
+async function islandPost(path){   // plain POST with no body type (no browser pre-check)
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000);
+  try { await fetch(ISLAND + path, { method: 'POST', body: '', signal: ac.signal }); } finally { clearTimeout(tm); }
+}
+
+/* ---- opening / closing the panel ---- */
+function openPlayer(){
+  if (!playerOpen){
+    playerOpen = true;
+    document.body.classList.add('paneled');
+    requestAnimationFrame(() => document.body.classList.add('panel-in'));
+    P('playerBtn').classList.add('on');
+    setTimeout(sizeCanvas, 30);
+    pollNowPlaying(); npTimer = setInterval(pollNowPlaying, 1000);
+    npTick = setInterval(tickPlayer, 200);
+    loadPlaylists();
+  }
+  // make sure YouTube Music is open, tucked away in the background
+  helper('/yt-ready', { minimize: true }, 30000).catch(() => {});
+  return 'Player is up.';
+}
+function closePlayer(){
+  if (!playerOpen) return 'The player is already closed.';
+  playerOpen = false;
+  document.body.classList.remove('panel-in', 'paneled');
+  P('playerBtn').classList.remove('on');
+  clearInterval(npTimer); clearInterval(npTick);
+  setTimeout(sizeCanvas, 30);
+  return 'Closed the player.';
+}
+P('playerBtn').onclick = () => playerOpen ? closePlayer() : openPlayer();
+P('pClose').onclick = () => closePlayer();
+document.querySelectorAll('.pTabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+function showTab(id){
+  document.querySelectorAll('.pTabs button').forEach(x => x.classList.toggle('on', x.dataset.t === id));
+  document.querySelectorAll('#panel .tab').forEach(x => x.classList.toggle('on', x.id === id));
+  if (id === 'tSearch') setTimeout(() => P('srchIn').focus(), 50);
+  if (id === 'tLists') loadPlaylists();
+}
+
+/* ---- now playing ---- */
+async function pollNowPlaying(){
+  let d = null;
+  try { d = await (await islandGet('/status')).json(); } catch (e) {}
+  if (!d || !d.ok){ np = null; renderNowPlaying(true); return; }
+  np = d; npAt = performance.now();
+  renderNowPlaying(false);
+}
+function renderNowPlaying(islandDown){
+  if (islandDown){
+    P('npState').textContent = 'Dynamic Island offline';
+    return;
+  }
+  const has = !!(np.title);
+  P('npTitle').textContent = has ? np.title : 'Nothing playing';
+  P('npArtist').textContent = has ? (np.artist || '') : 'Pick a playlist or search below';
+  P('npState').textContent = !has ? 'Standing by' : (np.playing ? 'Now playing' : 'Paused');
+  P('npPlay').innerHTML = np.playing ? '&#10074;&#10074;' : '&#9654;';
+  if (!npDragVol && typeof np.volume === 'number') P('npVol').value = np.volume;
+  P('npDur').textContent = np.duration ? fmtTime(np.duration) : '--:--';
+  // album art: reload only when the song changes
+  const key = np.artKey !== undefined ? np.artKey : (np.title + '|' + np.artist);
+  if (key !== npArtKey){ npArtKey = key; loadArt(); }
+  // lyrics: reload only when the song changes
+  const song = (np.title || '') + '|' + (np.artist || '');
+  if (song !== npSongKey){ npSongKey = song; loadLyrics(np.title, np.artist, np.duration); }
+}
+async function loadArt(){
+  const box = P('npArtBox');
+  try {
+    const r = await islandGet('/art');
+    if (!r.ok) throw 0;
+    const url = URL.createObjectURL(await r.blob());
+    if (npArtUrl) URL.revokeObjectURL(npArtUrl);
+    npArtUrl = url; P('npArt').src = url; box.classList.add('has');
+  } catch (e) { box.classList.remove('has'); }
+}
+function npPosition(){
+  if (!np || typeof np.position !== 'number') return null;           // older Dynamic Island: no position
+  let pos = np.position + (np.playing ? (performance.now() - npAt) / 1000 : 0);
+  if (np.duration) pos = Math.min(pos, np.duration);
+  return pos;
+}
+function tickPlayer(){
+  const pos = npPosition();
+  if (pos === null){ P('npPos').textContent = '--:--'; P('npFill').style.width = '0'; return; }
+  P('npPos').textContent = fmtTime(pos);
+  P('npFill').style.width = (np.duration ? Math.min(100, pos / np.duration * 100) : 0) + '%';
+  highlightLyric(pos);
+}
+// controls
+document.querySelectorAll('.ctrls button[data-a]').forEach(b => b.onclick = async () => {
+  try { await musicAction(b.dataset.a); } catch (e) {}
+  setTimeout(pollNowPlaying, 350);
+});
+P('npBar').onclick = async ev => {
+  if (!np || !np.duration) return;
+  const r = P('npBar').getBoundingClientRect();
+  const sec = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * np.duration;
+  try { await islandPost('/seek?seconds=' + sec.toFixed(1)); } catch (e) {}
+  setTimeout(pollNowPlaying, 300);
+};
+P('npVol').oninput = () => { npDragVol = true; };
+P('npVol').onchange = async () => {
+  try { await musicAction('volume', Number(P('npVol').value)); } catch (e) {}
+  npDragVol = false;
+};
+
+/* ---- lyrics (LRCLIB) ---- */
+function cleanTitle(t){
+  return String(t || '').replace(/\s*[\(\[](feat|ft|with|prod|official|lyric|audio|video|explicit|remaster)[^\)\]]*[\)\]]/gi, '')
+    .replace(/\s+-\s+(remaster|official|lyric).*$/i, '').trim();
+}
+async function loadLyrics(title, artist, duration){
+  const box = P('lyr');
+  lyrLines = null; lyrOn = -1;
+  if (!title){ box.className = 'plain'; box.innerHTML = '<div class="pMsg">Lyrics show up here.</div>'; return; }
+  box.className = 'plain'; box.innerHTML = '<div class="pMsg">Finding lyrics…</div>';
+  const mine = (title || '') + '|' + (artist || '');
+  let list = [];
+  try {
+    const a = String(artist || '').split(/,|&| x | feat\.? /i)[0].trim();
+    const u = 'https://lrclib.net/api/search?track_name=' + encodeURIComponent(cleanTitle(title)) + (a ? '&artist_name=' + encodeURIComponent(a) : '');
+    list = await (await fetch(u)).json();
+  } catch (e) {}
+  if (mine !== npSongKey) return;                      // song changed while we were looking
+  if (!Array.isArray(list) || !list.length){ box.innerHTML = '<div class="pMsg">No lyrics found for this one.</div>'; return; }
+  const near = x => !duration || Math.abs((x.duration || 0) - duration) <= 4;
+  const pick = list.find(x => x.syncedLyrics && near(x)) || (!duration && list.find(x => x.syncedLyrics))
+            || list.find(x => x.plainLyrics && near(x)) || list.find(x => x.plainLyrics);
+  if (!pick){ box.innerHTML = '<div class="pMsg">No lyrics found for this one.</div>'; return; }
+  const canSync = pick.syncedLyrics && npPosition() !== null;
+  if (canSync){
+    lyrLines = [];
+    for (const raw of pick.syncedLyrics.split('\n')){
+      const m = raw.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+      if (m) lyrLines.push({ t: Number(m[1]) * 60 + Number(m[2]), text: m[3] || '♪' });
+    }
+    box.className = '';
+    box.innerHTML = lyrLines.map((l, i) => `<div class="ln" data-i="${i}">${l.text.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c])}</div>`).join('');
+    box.querySelectorAll('.ln').forEach(el => el.onclick = () => {
+      islandPost('/seek?seconds=' + lyrLines[Number(el.dataset.i)].t.toFixed(2)).catch(() => {});
+      setTimeout(pollNowPlaying, 300);
+    });
+  } else {
+    box.className = 'plain';
+    const txt = pick.plainLyrics || pick.syncedLyrics.replace(/^\[[^\]]*\]\s*/gm, '');
+    box.innerHTML = '<div class="pMsg">' + (pick.syncedLyrics ? 'Synced lyrics need the updated Dynamic Island.' : 'No synced version, so here are the plain lyrics.') + '</div>' +
+      txt.split('\n').map(l => '<div>' + (l.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) || '&nbsp;') + '</div>').join('');
+  }
+}
+function highlightLyric(pos){
+  if (!lyrLines || !lyrLines.length) return;
+  let i = -1;
+  for (let k = 0; k < lyrLines.length; k++){ if (lyrLines[k].t <= pos + 0.25) i = k; else break; }
+  if (i === lyrOn) return;
+  const box = P('lyr'), els = box.querySelectorAll('.ln');
+  if (lyrOn >= 0 && els[lyrOn]) els[lyrOn].classList.remove('on');
+  lyrOn = i;
+  if (i >= 0 && els[i]){
+    els[i].classList.add('on');
+    const tab = P('tLyrics');
+    tab.scrollTo({ top: els[i].offsetTop - tab.clientHeight / 2 + els[i].clientHeight / 2, behavior: 'smooth' });
+  }
+}
+
+/* ---- playlists + search (through the Atlas helper) ---- */
+const esc = t => String(t || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+let listsLoadedAt = 0;
+async function loadPlaylists(){
+  if (Date.now() - listsLoadedAt < 60000) return;      // refresh at most once a minute
+  const box = P('tLists');
+  try {
+    const d = await helper('/yt-playlists', {}, 30000);
+    if (!d) { box.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
+    listsLoadedAt = Date.now();
+    if (!d.playlists.length){ box.innerHTML = '<div class="pMsg">No playlists found in YouTube Music\'s sidebar.</div>'; return; }
+    box.innerHTML = d.playlists.map(p => `<div class="rowItem" data-i="${p.i}"><span class="k">PLAYLIST</span><span class="t">${esc(p.title)}</span></div>`).join('');
+    box.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
+      el.style.borderColor = 'var(--accent)';
+      try { await helper('/yt-play-playlist', { i: Number(el.dataset.i) }, 30000); } catch (e) { flashMsg(box, e.message); }
+      setTimeout(pollNowPlaying, 1200); showTab('tLyrics');
+    });
+  } catch (e) { box.innerHTML = '<div class="pMsg">' + esc(e.message) + '</div>'; }
+}
+function flashMsg(box, msg){ const d = document.createElement('div'); d.className = 'pMsg'; d.textContent = msg; box.prepend(d); setTimeout(() => d.remove(), 5000); }
+P('srchIn').onkeydown = async ev => {
+  if (ev.key !== 'Enter') return;
+  const q = P('srchIn').value.trim(); if (!q) return;
+  const out = P('srchOut');
+  out.innerHTML = '<div class="pMsg">Searching YouTube Music…</div>';
+  try {
+    const d = await helper('/yt-search', { q }, 45000);
+    if (!d) { out.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
+    if (!d.results.length){ out.innerHTML = '<div class="pMsg">No results.</div>'; return; }
+    out.innerHTML = d.results.map(r => `<div class="rowItem" data-i="${r.i}"><span class="k">${esc((r.kind || 'Result').toUpperCase())}</span><span class="t">${esc(r.title)}</span><span class="a">${esc(r.artist)}</span></div>`).join('');
+    out.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
+      el.style.borderColor = 'var(--accent)';
+      try { await helper('/yt-play-result', { i: Number(el.dataset.i) }, 30000); } catch (e) { flashMsg(out, e.message); }
+      setTimeout(pollNowPlaying, 1200);
+    });
+  } catch (e) { out.innerHTML = '<div class="pMsg">' + esc(e.message) + '</div>'; }
+};
+
+// Voice: "open the player", "show now playing", "close the player"
+function quickPlayer(text){
+  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
+  if (/^(open|show|pull up|bring up|launch)( up)?( the| my)?( atlas)?( music)? player$|^(show( me)? )?(what's |whats )?now playing$|^atlas player$/.test(t)) return openPlayer();
+  if (/^(close|hide|exit|dismiss)( the| my)?( atlas)?( music)? player$|^(go )?back$/.test(t)) return closePlayer();
+  return null;
+}
+
 async function handleRequest(text){
   text = fixSpeech(text.trim());
   if (!text) return;
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
-  let reply = (await runProtocol(text)) || (await quickDiscord(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
+  let reply = quickPlayer(text) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
   try { if (!reply) reply = await askClaude(text); }
   catch (e) { reply = "I can't reach the Claude API right now. Check your internet."; }
   setStatus(listenLabel());
