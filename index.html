@@ -693,6 +693,12 @@ async function speakGemini(text){
   if (myId !== speechId) return;   // something newer is being said (the helper's next voice replaces this one)
   return playVoice(helperPlayer(d.seconds), said, {}, true);
 }
+// On startup, write the helper's Gemini status to the console (F12) to help with troubleshooting. Never shows the key.
+setTimeout(async () => {
+  try { const g = await helper('/gemini-status', {}, 4000);
+    console.info('[atlas] Gemini status:', g ? (g.key + (g.voiceModel ? ', voice model ' + g.voiceModel : '')) : 'helper not running');
+  } catch (e) { console.info('[atlas] Gemini status check failed:', e.message); }
+}, 1500);
 let geminiNoteShown = false;
 function geminiNoKeyNote(){
   if (geminiNoteShown) return; geminiNoteShown = true;
