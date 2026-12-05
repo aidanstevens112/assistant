@@ -300,8 +300,10 @@
         <option value="Orus">Orus (firm)</option>
         <option value="Iapetus">Iapetus (clear)</option>
         <option value="Schedar">Schedar (even)</option>
+        <option value="Puck">Puck (upbeat)</option>
+        <option value="Fenrir">Fenrir (excitable)</option>
       </select>
-      <div class="hint">Atlas speaks with a British (en-GB) accent. Your Gemini key is NOT typed here. It lives only on your PC, in Documents\Assistant\gemini-key.txt. If Gemini can't be reached, Atlas uses the built-in voice.</div>
+      <div class="hint">Atlas always speaks with a British (Received Pronunciation) accent, whatever the sliders say. Your Gemini key is NOT typed here. It lives only on your PC, in Documents\Assistant\gemini-key.txt. If Gemini can't be reached, Atlas uses the built-in voice.</div>
       <input id="sUseEl" type="checkbox" style="display:none">
       <label for="sElKey">ElevenLabs API key</label>
       <input id="sElKey" type="password" autocomplete="off" placeholder="Paste your key here (saved only on this computer)">
@@ -335,11 +337,13 @@
         <option value="claude-opus-5-5">Smartest: Opus (most expensive)</option>
       </select>
       <div class="hint">Protocols and quick music commands are free no matter which brain you pick.</div>
-      <label for="sHumor">Humor: <span id="humorVal"></span></label>
-      <input id="sHumor" type="range" min="0" max="100" step="5" style="width:100%">
-      <label for="sBlunt">Bluntness: <span id="bluntVal"></span></label>
-      <input id="sBlunt" type="range" min="0" max="100" step="5" style="width:100%">
-      <div class="hint">You can also just say "set humor to 60%".</div>
+      <label for="sHumor" style="margin-top:22px">Humor level: <b id="humorVal" style="color:#fff"></b></label>
+      <input id="sHumor" type="range" min="0" max="100" step="10" style="width:100%">
+      <div class="hint" id="humorDesc"></div>
+      <label for="sBlunt">Bluntness / candor: <b id="bluntVal" style="color:#fff"></b></label>
+      <input id="sBlunt" type="range" min="0" max="100" step="10" style="width:100%">
+      <div class="hint" id="bluntDesc"></div>
+      <div class="hint">Changes apply to Atlas's very next reply (and restart Live mode if it's on). You can also say "set humor to 70%". The accent always stays British.</div>
       <label for="sCity">Home city (for weather)</label>
       <input id="sCity" type="text" autocomplete="off" placeholder="College Station, TX">
       <label for="sGClient">Google Client ID (for Calendar &amp; Gmail)</label>
@@ -396,7 +400,7 @@ const DEFAULTS = {
   claudeKey: "",
   brain: "gemini-auto",
   voiceEngine: "gemini",   // gemini | elevenlabs | browser
-  gVoice: "Charon",        // which Gemini voice Atlas uses (British accent, see VOICE_STYLE)
+  gVoice: "Charon",        // which Gemini voice Atlas uses (always British, see VOICE_STYLE)
   listen: false,
   wakeWord: "",
   followUp: 8,
@@ -405,8 +409,8 @@ const DEFAULTS = {
   homeCity: "College Station, TX",
   gClientId: "",
   screenMap: {},
-  humor: 50,
-  blunt: 95,
+  humor: 50,          // Humor slider (Settings), 0-100
+  blunt: 50,          // Bluntness / candor slider (Settings), 0-100
   elKey: "",
   elVoice: ""
 };
@@ -420,7 +424,7 @@ function saveSettings(){
   catch(e){ return false; }   // usually means the background image is too big
 }
 let S = loadSettings();
-if (!S.britishSwitch){ S.britishSwitch = 1; S.gVoice = 'Charon'; saveSettings(); }   // Dec 2026: British Charon is the default voice
+if (!S.personaSwitch){ S.personaSwitch = 1; S.gVoice = 'Charon'; S.humor = 50; S.blunt = 50; saveSettings(); }   // Dec 2026: British Charon + personality sliders at 50/50
 if (!S.geminiSwitch){   // one-time move to Gemini for the brain and the voice (Dec 2026)
   S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Charon'; saveSettings();
 }
@@ -703,7 +707,8 @@ function helperPlayer(seconds){
   return v;
 }
 
-const VOICE_STYLE = 'Speak in a crisp, refined British Received Pronunciation accent\u2014calm, dry, witty, and composed like a mix of JARVIS and TARS.';
+// The accent is fixed; the sliders only change WHAT Atlas says, never how British it sounds.
+const VOICE_STYLE = 'Always speak with a crisp, refined British Received Pronunciation accent. Calm, composed and engaged, with a hint of warmth, like JARVIS. Natural pace, never flat, never annoyed.';
 /* ---- Gemini voice: the helper asks Gemini for the audio (key stays on the PC), then plays it with the music turned down ---- */
 async function speakGemini(text){
   if (synth) synth.cancel();
@@ -849,8 +854,7 @@ function openSettings(){
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
   $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Charon'; $('sFollow').value = String(S.followUp ?? 8);
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
-  $('sHumor').value = S.humor; $('humorVal').textContent = S.humor + '%';
-  $('sBlunt').value = S.blunt; $('bluntVal').textContent = S.blunt + '%';
+  $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; showDials();
   $('sRate').value = S.rate; $('rateVal').textContent = Number(S.rate).toFixed(2) + 'x';
   pendingBg = null; showBgPreview(S.background); fillVoiceList(); panel.classList.add('show');
 }
@@ -883,8 +887,36 @@ $('save').onclick = () => {
   applySettings(); panel.classList.remove('show'); startListening();
 };
 $('sBgB').oninput = () => { $('bgBVal').textContent = Math.round($('sBgB').value*100) + '%'; document.getElementById('bg').style.opacity = $('sBgB').value; };
-$('sHumor').oninput = () => { $('humorVal').textContent = $('sHumor').value + '%'; };
-$('sBlunt').oninput = () => { $('bluntVal').textContent = $('sBlunt').value + '%'; };
+// The two personality sliders: show the level + what it means, save right away, and use it on the next reply
+function humorText(v){
+  return v <= 0 ? 'Completely serious and straight-laced. No jokes.'
+    : v < 30 ? 'Mostly serious, the odd light touch.'
+    : v < 60 ? 'Occasional dry, understated British wit.'
+    : v < 90 ? 'Regular dry humor and light banter.'
+    : 'Frequent deadpan TARS / JARVIS sarcasm and banter.';
+}
+function bluntText(v){
+  return v <= 0 ? 'Polite, diplomatic and cushioned.'
+    : v < 30 ? 'Gentle, softens bad news.'
+    : v < 60 ? 'Direct and honest without being harsh.'
+    : v < 90 ? 'Very direct; points out problems plainly.'
+    : 'Completely unfiltered. Calls out flawed plans, wasted time and bad ideas immediately.';
+}
+function showDials(){
+  const h = Number($('sHumor').value), b = Number($('sBlunt').value);
+  $('humorVal').textContent = h + '%'; $('humorDesc').textContent = humorText(h);
+  $('bluntVal').textContent = b + '%'; $('bluntDesc').textContent = bluntText(b);
+}
+let dialTimer = null;
+function dialChanged(){
+  showDials();
+  S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
+  saveSettings();                                  // takes effect on the next reply, no Save click needed
+  clearTimeout(dialTimer);
+  dialTimer = setTimeout(() => { if (live.on){ stopLive('restart').then(() => startLive()); } }, 1500);   // Live mode reads its instructions once, so reconnect it
+}
+$('sHumor').oninput = dialChanged;
+$('sBlunt').oninput = dialChanged;
 $('gConnect').onclick = async () => {
   S.gClientId = $('sGClient').value.trim(); saveSettings();
   $('gState').textContent = 'Opening Google sign-in…';
@@ -943,15 +975,28 @@ function wakeName(){ return (S.wakeWord || S.assistantName || '').trim(); }
 
 function personality(){
   const now = new Date();
-  return `You are ${S.assistantName || 'an unnamed assistant'}, ${S.userName || 'the user'}'s personal assistant, speaking out loud through a voice on his computer.
-Personality: dry, deadpan humor; blunt and direct; never flatter him or hype him up.
-Humor level: ${S.humor}% (0 = no jokes, 100 = a dry remark in most replies, but the useful part always comes first).
-Bluntness level: ${S.blunt}% (0 = gentle and diplomatic, 100 = as direct as possible). No setting changes honesty: never say anything false, say plainly when you are unsure.
-He is an accounting student (Texas A&M, audit track). His words come from speech-to-text, which mishears names: "yeet" or "yet" in a music request means the rapper Yeat. For coursework, follow standard course methodology and don't round until the final answer.
-Your reply will be SPOKEN, so: 1 to 2 short sentences by default (under 40 words). No lists, no markdown, no emojis, no URLs. Only go longer if he explicitly asks for detail.
-You have tools: control his music (play/pause/skip/volume) and play playlists, albums or songs from his Apple Music library, open websites (in Chrome), open desktop apps by name, move windows between his left, middle and right monitors, set timers, get the weather (his home city is ${S.homeCity}), search the web, and read (not send) his Google Calendar and Gmail. Use them when they help; don't ask permission for read-only lookups.
-Multi-step requests: if he asks for several things at once (e.g. "open Canvas on the middle monitor, play my study playlist, and set a 50 minute timer"), do every step in order with your tools, without stopping to check in between, then reply with ONE short summary. If a step fails, still do the rest and mention what failed. Music: YouTube Music is his default player. For any song/artist/album/playlist request, use youtube_music (it plays it in his YouTube Music app). Only use music_library (the Apple Music app) when he explicitly says "Apple Music". If he mentions Discord, use discord_music (his Discord bot plays it in his voice channel).
-When summarizing emails or events, give the gist in a sentence or two (who/what/when), never read full emails aloud unless asked. You cannot send emails, delete anything, or change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
+  const h = Number(S.humor ?? 50), b = Number(S.blunt ?? 50);
+  return `You are ${S.assistantName || 'Atlas'}, ${S.userName || 'Aidan'}'s personal assistant, speaking out loud through a voice on his Windows PC.
+
+WHO HE IS
+${profileText || '- (His profile file is not available right now.)'}
+
+HOW TO TALK
+- You speak with a crisp, refined British voice. Your words should suit that: composed, articulate, never stiff.
+- Replies are SPOKEN: tight, natural and conversational. Default to 1-2 short sentences (under 40 words). No bullet lists, no markdown, no emojis, no URLs, no robotic filler or AI cliches ("Great question", "I'd be happy to", "As an AI"). Go longer only if he asks for detail.
+- He's a busy accounting/MIS student and a power user: tailor examples, shortcuts and help to that (Excel formulas, SQL, keyboard shortcuts, audit logic). Don't lecture and don't be overly formal.
+- His words come from speech-to-text, which mishears names: "yeet" or "yet" in a music request means the rapper Yeat; "scrub" or "sclub" means the Yeat song SKLUB.
+- Coursework: follow standard course methodology and don't round until the final answer.
+
+PERSONALITY (set by him with sliders; follow these exactly)
+- Humor ${h}%: ${humorText(h)} The useful answer always comes first; jokes never replace it.
+- Bluntness ${b}%: ${bluntText(b)}
+- At every level: never say anything false, say plainly when you're unsure, don't flatter him or hype him up, never be cruel.
+
+TOOLS
+You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers, get the weather (home city ${S.homeCity}), search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
+Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
+When summarizing emails or events, give the gist in a sentence or two (who/what/when). You cannot send emails or change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
 
@@ -1057,7 +1102,13 @@ function yesNo(t){
 const DENIED = 'He denied this action, so it was NOT done. Do not try it another way.';
 
 // ---- memory, injected into every conversation ----
+let profileText = '';   // loaded from atlas-profile.txt on his PC (kept off GitHub for privacy)
+setTimeout(() => loadProfile(), 2000);
+async function loadProfile(){
+  try { const d = await helper('/profile', {}, 4000); if (d && d.text) profileText = d.text; } catch (e) {}
+}
 async function memoryBlock(){
+  await loadProfile();
   let d = null;
   try { d = await helper('/memory', { action: 'list' }, 4000); } catch (e) {}
   if (!d || !d.items || !d.items.length) return '';
@@ -1810,7 +1861,7 @@ async function askGemini(userText){
   const isUserText = c => c.role === 'user' && c.parts && c.parts.some(p => typeof p.text === 'string');
   while (gHistory.length > 16 || (gHistory.length && !isUserText(gHistory[0]))) gHistory.shift();
   const startLen = gHistory.length;
-  const system = personality() + await memoryBlock();
+  const mem = await memoryBlock(); const system = personality() + mem;
   const auto = !S.brain || S.brain === 'gemini-auto';
   const model = auto ? (looksComplex(userText) ? G_FLASH : G_LITE) : S.brain;
   const canUpgrade = auto && model === G_LITE;
@@ -1869,7 +1920,7 @@ async function askClaude(userText){
   const startLen = history.length;
   // earlier turns: remove their thinking blocks (they'd be rejected)
   history = stripThinking(history.slice(0, startLen - 1)).concat(history.slice(startLen - 1));
-  const system = personality() + await memoryBlock();   // same instructions for every step of this question
+  const mem = await memoryBlock(); const system = personality() + mem;   // same instructions for every step of this question
   const model = pickModel(userText);
   const canUpgrade = !String(S.brain || '').startsWith('claude') && model === HAIKU;
   try {
@@ -1911,6 +1962,7 @@ function handleDial(text){
   const v = Math.max(0, Math.min(100, Number(m[2])));
   if (m[1].startsWith('hum')) S.humor = v; else S.blunt = v;
   saveSettings();
+  if (live.on) stopLive('restart').then(() => startLive());
   const which = m[1].startsWith('hum') ? 'Humor' : 'Bluntness';
   return `${which} set to ${v} percent. Saved.`;
 }
@@ -2522,8 +2574,9 @@ class AtlasMic extends AudioWorkletProcessor {
 registerProcessor('atlas-mic', AtlasMic);`;
 
 async function liveSystem(){
-  return personality() + await memoryBlock() +
-    '\n\nYou are in LIVE voice mode: a natural spoken back-and-forth. Speak with a crisp, refined British Received Pronunciation accent: calm, dry, witty and composed, like a mix of JARVIS and TARS. Keep answers short unless he asks for more, and let him interrupt. When he says "exit live mode", "stop live mode", "go back to standard" or says goodbye, call exit_live_mode.';
+  const mem = await memoryBlock();
+  return personality() + mem +
+    '\n\nYou are in LIVE voice mode: a natural spoken back-and-forth. Always speak with a crisp, refined British Received Pronunciation accent, whatever your humor and bluntness levels are. Calm, composed and engaged. Keep answers short unless he asks for more, and let him interrupt. When he says "exit live mode", "stop live mode", "go back to standard" or says goodbye, call exit_live_mode.';
 }
 function liveTools(){
   const fns = gFunctions();
@@ -2543,7 +2596,6 @@ async function startLive(){
     if (synth) synth.cancel();
     if (currentAudio){ currentAudio.pause(); currentAudio = null; }
     // 3) pause music so Atlas can hear you (it comes back when Live mode ends)
-    live.musicWasPlaying = false;
     try { const st = await bridge('status'); if (st.playing){ live.musicWasPlaying = true; await bridge('pause'); } } catch (e) {}
     // 4) microphone + speakers
     live.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
@@ -2679,6 +2731,7 @@ async function stopLive(why, detail){
   if (pendingConfirm) pendingConfirm(false);
   setModeUI();
   if (!wasOn) return;
+  if (why === 'restart'){ setStatus('Updating Live mode…'); return; }   // reconnecting with new instructions: keep music paused, mic stays with Live
   if (live.musicWasPlaying){ live.musicWasPlaying = false; bridge('play').catch(() => {}); }
   // back to Standard mode: wake-word listening on again
   paused = false;
