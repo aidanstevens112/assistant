@@ -2270,6 +2270,7 @@ function quickPlayer(text){
 async function handleRequest(text){
   text = fixSpeech(text.trim());
   if (!text) return;
+  dbg('request: ' + text);
   if (/^(please )?(switch|go|change|turn)( on| over)?( to| into)? (the )?live( audio)?( mode)?( on)?\.?$|^(start|enter|begin) (the )?live( audio)?( mode)?\.?$|^live mode( on)?\.?$/i.test(text.trim())){
     startLive(); return;
   }
@@ -2277,12 +2278,28 @@ async function handleRequest(text){
   showWords('“' + text + '”', true);
   let reply = quickPlayer(text) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
-  catch (e) { console.warn('[atlas] brain error', e); reply = "I can't reach my brain right now. Check your internet."; }
+  catch (e) { dbg('brain error: ' + (e && e.message)); reply = "I can't reach my brain right now. Check your internet."; }
   setStatus(listenLabel());
   // after the reply, keep listening for a follow-up. Not after starting music, though:
   // the mic would hear the song's lyrics and treat them as requests.
   followUpNext = !/^(playing|now playing|skipped|resum|shuffle on|repeating|queued)/i.test(String(reply).trim());
   speak(reply);
+}
+
+/* ---- Troubleshooting log: written to Documents\Assistant\atlas-debug.log on this PC (never uploaded) ---- */
+function dbg(msg){
+  console.info('[atlas] ' + msg);
+  try { fetch(HELPER + '/log', { method: 'POST', body: JSON.stringify({ msg: String(msg).slice(0, 300) }) }).catch(() => {}); } catch (e) {}
+}
+window.addEventListener('error', e => dbg('PAGE ERROR: ' + e.message + ' @' + (e.lineno || '?')));
+window.addEventListener('unhandledrejection', e => dbg('PROMISE ERROR: ' + ((e.reason && e.reason.message) || e.reason)));
+// shows what the microphone heard, small, under the status line
+function showHeard(t){
+  let el = document.getElementById('heard');
+  if (!el){ el = document.createElement('div'); el.id = 'heard'; el.className = 'tag';
+    el.style.cssText = 'position:fixed;top:52px;left:76px;opacity:.75;text-transform:none;letter-spacing:.08em;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    document.body.appendChild(el); }
+  el.textContent = 'heard: ' + t; clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = ''; }, 6000);
 }
 
 /* ---- Wake-word listening (Edge/Chrome built-in speech recognition) ---- */
@@ -2344,18 +2361,19 @@ function onHeard(transcript){
 
 function startListening(){
   setStatus(listenLabel());
+  dbg('startListening: listen=' + S.listen + ' wake=' + wakeName() + ' supported=' + !!Rec);
   if (!S.listen || !Rec || !wakeName()){ stopListening(); return; }
   if (rec) return;
   rec = new Rec();
   rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = false;
   rec.onresult = e => {
     for (let k = e.resultIndex; k < e.results.length; k++){
-      if (e.results[k].isFinal) onHeard(e.results[k][0].transcript);
+      if (e.results[k].isFinal){ const tr = e.results[k][0].transcript; showHeard(tr); dbg('heard: ' + tr); onHeard(tr); }
     }
   };
-  rec.onstart = () => { recOn = true; };
+  rec.onstart = () => { recOn = true; dbg('mic on'); };
   rec.onerror = e => {
-    if (e.error !== 'no-speech' && e.error !== 'aborted') console.info('[atlas] speech recognition:', e.error);
+    if (e.error !== 'no-speech' && e.error !== 'aborted') dbg('speech recognition error: ' + e.error + (e.message ? ' ' + e.message : ''));
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
       S.listen = false; rec = null; recOn = false;
       setStatus('Microphone blocked · allow it in the address bar, then turn listening back on');
