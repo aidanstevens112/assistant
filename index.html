@@ -267,10 +267,10 @@
       </select>
       <label for="sGVoice">Gemini voice</label>
       <select id="sGVoice">
+        <option value="Iapetus">Iapetus (clear, default)</option>
         <option value="Charon">Charon (calm, deep, informative)</option>
         <option value="Orus">Orus (firm)</option>
         <option value="Fenrir">Fenrir (excitable)</option>
-        <option value="Iapetus">Iapetus (clear)</option>
         <option value="Algenib">Algenib (gravelly)</option>
         <option value="Alnilam">Alnilam (firm)</option>
         <option value="Enceladus">Enceladus (breathy)</option>
@@ -374,7 +374,7 @@ const DEFAULTS = {
   claudeKey: "",
   brain: "gemini-auto",
   voiceEngine: "gemini",   // gemini | elevenlabs | browser
-  gVoice: "Charon",        // which Gemini voice Atlas uses
+  gVoice: "Iapetus",       // which Gemini voice Atlas uses
   listen: false,
   wakeWord: "",
   followUp: 8,
@@ -398,8 +398,9 @@ function saveSettings(){
   catch(e){ return false; }   // usually means the background image is too big
 }
 let S = loadSettings();
+if (!S.iapetusSwitch){ S.iapetusSwitch = 1; S.gVoice = 'Iapetus'; saveSettings(); }   // Dec 2026: Iapetus is the default voice
 if (!S.geminiSwitch){   // one-time move to Gemini for the brain and the voice (Dec 2026)
-  S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Charon'; saveSettings();
+  S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Iapetus'; saveSettings();
 }
 
 function applySettings(){
@@ -687,7 +688,7 @@ async function speakGemini(text){
   clearTimeout(hideTimer);
   const myId = ++speechId;
   const said = String(text).replace(/[*_#`]+/g, '').slice(0, 1500);
-  const d = await helper('/gemini-say', { text: said, voice: S.gVoice || 'Charon',
+  const d = await helper('/gemini-say', { text: said, voice: S.gVoice || 'Iapetus',
     style: 'calm, confident and natural, with dry understated wit, at a brisk conversational pace', duck: S.duckPct || 8 }, 45000);
   if (!d) throw new Error('the Atlas helper is not running');
   if (myId !== speechId) return;   // something newer is being said (the helper's next voice replaces this one)
@@ -824,7 +825,7 @@ function openSettings(){
   $('sUseEl').checked = !!S.useEl; $('sElKey').value = S.elKey || ''; $('sElVoice').value = S.elVoice || '';
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
-  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Charon'; $('sFollow').value = String(S.followUp ?? 8);
+  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8);
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('humorVal').textContent = S.humor + '%';
   $('sBlunt').value = S.blunt; $('bluntVal').textContent = S.blunt + '%';
