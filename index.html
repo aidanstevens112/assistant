@@ -144,6 +144,8 @@
     background:#070a0d;box-shadow:0 0 34px rgba(63,169,255,.12);overflow:hidden}
   .art img{width:100%;height:100%;object-fit:cover;display:none}
   .art.has img{display:block}
+  /* YouTube thumbnails are 480x360 with the square cover in the middle 270x270: zoom in so the cover fills the box */
+  .art.yt img{position:absolute;width:177.78%;height:133.33%;max-width:none;left:-38.89%;top:-16.67%;object-fit:fill}
   #npArtEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:42px}
   .art.has #npArtEmpty{display:none}
   .npInfo{flex:1;min-width:0}
@@ -352,6 +354,8 @@ const DEFAULTS = {
   listen: false,
   wakeWord: "",
   followUp: 8,
+  duck: true,        // turn the music down while Atlas talks (needs the helper)
+  duckLevel: 20,     // music volume (percent) while Atlas talks
   homeCity: "College Station, TX",
   gClientId: "",
   screenMap: {},
@@ -428,6 +432,7 @@ let speechId = 0;       // which greeting is the latest one
 const bubble = document.getElementById('bubble');
 
 function speakBrowser(text, onBlocked){
+  if (currentAudio){ currentAudio.pause(); currentAudio = null; }
   if (!synth) { showWords(text, true); return; }
   synth.cancel();
   clearTimeout(hideTimer);
@@ -527,14 +532,29 @@ async function speakEleven(text, onBlocked){
   const data = await res.json();
   if (myId !== speechId) return;   // a newer greeting started meanwhile
 
+  // Preferred: let the Atlas helper play the voice so it can turn the music down while Atlas talks.
+  // If the helper isn't running (or ducking is off), fall back to playing it here in the browser.
+  if (S.duck !== false){
+    const al0 = data.alignment || data.normalized_alignment;
+    const ends = al0 && al0.character_end_times_seconds;
+    const hv = await helperVoice(data.audio_base64, ends && ends.length ? ends[ends.length - 1] : 0);
+    if (myId !== speechId){ if (hv) hv.pause(); return; }
+    if (hv){ playVoice(hv, text, data, true); return; }
+  }
+
   // turn the audio into something playable
   const bytes = Uint8Array.from(atob(data.audio_base64), c => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
   const audio = new Audio(url); currentAudio = audio;
+  audio.cleanup = () => URL.revokeObjectURL(url);
+  return playVoice(audio, text, data, false, onBlocked);
+}
 
+/* Shows the words + moves the ring for either player (browser audio, or the helper's) */
+async function playVoice(audio, text, data, viaHelper, onBlocked){
   // listen to the real audio so the ring moves with the voice
   let analyser = null, buf = null;
-  try {
+  if (!viaHelper) try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const src = audioCtx.createMediaElementSource(audio);
     analyser = audioCtx.createAnalyser(); analyser.fftSize = 512;
@@ -574,20 +594,49 @@ async function speakEleven(text, onBlocked){
       analyser.getByteTimeDomainData(buf);
       let sum = 0; for (let i = 0; i < buf.length; i++){ const v = (buf[i] - 128) / 128; sum += v * v; }
       energy = Math.max(energy, Math.min(1, Math.sqrt(sum / buf.length) * 4));
-    } else { energy = 0.6; }
+    } else { energy = Math.max(energy, 0.45 + 0.25 * Math.sin(performance.now() / 90)); }
     requestAnimationFrame(loop);
   };
 
   audio.onplay = () => { speaking = true; bubble.classList.add('show'); requestAnimationFrame(loop); };
   audio.onended = () => {
-    speaking = false; resumeListening(); reveal(words.length - 1); URL.revokeObjectURL(url);
+    speaking = false; resumeListening(); reveal(words.length - 1); if (audio.cleanup) audio.cleanup();
     hideTimer = setTimeout(() => bubble.classList.remove('show'), 8000);
   };
+  if (viaHelper){ currentAudio = audio; audio.start(); return; }
   try { await audio.play(); }
   catch (e) {
     if (e.name === 'NotAllowedError' && onBlocked){ onBlocked(); return; }
     throw new Error('could not play the audio.');
   }
+}
+
+/* Plays Atlas's voice through the helper (music ducks to S.duckLevel %). Acts like an <audio> element. */
+async function helperVoice(b64, expected){
+  let d;
+  try { d = await helper('/say', { audio: b64, duck: S.duckLevel || 20 }, 6000); } catch (e) { return null; }
+  if (!d) return null;
+  const t0 = performance.now();
+  const v = {
+    paused: false,
+    duration: expected || d.seconds || 1,
+    get currentTime(){ return (performance.now() - t0) / 1000; },
+    onplay: null, onended: null,
+    pause(){ if (v.paused) return; v.paused = true; clearInterval(v.poll); helper('/say-stop', {}, 2000).catch(() => {}); },
+    start(){
+      if (v.onplay) v.onplay();
+      v.poll = setInterval(async () => {
+        if (v.paused) return clearInterval(v.poll);
+        const el = v.currentTime;
+        if (el < v.duration - 0.4) return;            // no need to ask until it's nearly done
+        let still = false;
+        try { const s = await helper('/duck-levels', {}, 1500); still = !!(s && s.speaking); } catch (e) {}
+        if (v.paused) return;
+        if (!still || el > v.duration + 4){ v.paused = true; clearInterval(v.poll); if (v.onended) v.onended(); }
+      }, 300);
+    }
+  };
+  return v;
 }
 
 function showWords(text, allOn){
@@ -1602,7 +1651,7 @@ function setArt(src){
   const box = P('npArtBox');
   if (!src){ box.classList.remove('has'); return; }
   const img = new Image();
-  img.onload = () => { P('npArt').src = src; box.classList.add('has'); };
+  img.onload = () => { P('npArt').src = src; box.classList.toggle('yt', /i\.ytimg\.com/.test(src)); box.classList.add('has'); };
   img.onerror = () => box.classList.remove('has');
   img.src = src;
 }
