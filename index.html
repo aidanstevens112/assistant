@@ -2353,7 +2353,9 @@ function startListening(){
       if (e.results[k].isFinal) onHeard(e.results[k][0].transcript);
     }
   };
+  rec.onstart = () => { recOn = true; };
   rec.onerror = e => {
+    if (e.error !== 'no-speech' && e.error !== 'aborted') console.info('[atlas] speech recognition:', e.error);
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
       S.listen = false; rec = null; recOn = false;
       setStatus('Microphone blocked · allow it in the address bar, then turn listening back on');
@@ -2369,8 +2371,31 @@ function stopListening(){
   if (rec){ const r = rec; rec = null; try { r.onend = null; r.abort(); } catch(e){} }
   recOn = false;
 }
+
+/* ---- Listening watchdog ----
+   Chrome sometimes stops the microphone without telling us (window minimized, another app
+   grabbed the mic, a network hiccup), and a failed restart used to leave Atlas deaf until
+   reload. Every 3 seconds: if Atlas should be listening but isn't, start it again. */
+let pausedSince = 0;
+setInterval(() => {
+  if (!S.listen || !Rec || !wakeName() || live.on || live.connecting) return;
+  if (paused){
+    if (!pausedSince) pausedSince = Date.now();
+    // stuck "talking" for over a minute with nothing actually playing: un-stick it
+    if (Date.now() - pausedSince > 60000 && !speaking && !(synth && synth.speaking) && !pendingConfirm){ console.info('[atlas] listening was stuck paused; resuming'); resumeListening(); }
+    return;
+  }
+  pausedSince = 0;
+  if (!rec){ startListening(); return; }
+  if (!recOn){ try { rec.start(); recOn = true; console.info('[atlas] microphone listening restarted'); } catch (e) {} }
+}, 3000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.listen && rec && !paused && !live.on){
+    try { rec.abort(); } catch (e) {}   // its onend restarts it cleanly
+  }
+});
 // don't listen while it's talking, so it doesn't hear itself
-function pauseListening(){ paused = true; if (rec && recOn){ try { rec.abort(); } catch(e){} } }
+function pauseListening(){ paused = true; pausedSince = Date.now(); if (rec && recOn){ try { rec.abort(); } catch(e){} } }
 function resumeListening(){
   paused = false;
   if (rec && S.listen && !recOn) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 400);
