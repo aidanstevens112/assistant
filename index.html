@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant</title>
+<title>Atlas</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#07090c">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -92,9 +92,12 @@
     box-shadow:0 0 24px rgba(63,169,255,.35)}
 
   /* gear button + settings panel */
-  #gear{position:fixed;z-index:28;top:24px;right:72px;background:none;border:0;color:var(--dim);
-    font-size:22px;cursor:pointer}
-  #gear:hover{color:var(--silver)}
+  /* top-right icons (music + settings): same size, lined up, light silver */
+  .hudIcon{position:fixed;z-index:28;top:20px;width:34px;height:34px;padding:0;display:flex;align-items:center;
+    justify-content:center;background:none;border:0;color:#b9c3cd;cursor:pointer;transition:color .2s,filter .2s}
+  .hudIcon svg{width:22px;height:22px;display:block}
+  .hudIcon:hover{color:#fff;filter:drop-shadow(0 0 6px rgba(63,169,255,.55))}
+  #gear{right:66px}
   #settings{position:fixed;z-index:30;inset:0;display:none;align-items:center;justify-content:center;
     background:rgba(0,0,0,.6)}
   #settings.show{display:flex}
@@ -116,9 +119,8 @@
 
 
   /* ---------- 3. DISPLAY PANEL: Atlas shows things here (the Player now; more later) ---------- */
-  #playerBtn{position:fixed;z-index:28;top:22px;right:108px;background:none;border:0;color:var(--dim);
-    font-size:21px;cursor:pointer}
-  #playerBtn:hover,#playerBtn.on{color:var(--accent);text-shadow:0 0 10px rgba(63,169,255,.6)}
+  #playerBtn{right:108px}
+  #playerBtn.on{color:var(--accent);filter:drop-shadow(0 0 6px rgba(63,169,255,.6))}
   #panel{position:fixed;z-index:6;top:70px;bottom:70px;left:76px;width:min(58vw,1000px);display:none;
     flex-direction:column;border:1px solid var(--line);background:rgba(9,12,16,.84);backdrop-filter:blur(8px);
     opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s}
@@ -190,7 +192,7 @@
   <div id="bg"></div><div id="shade"></div>
   <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
   <div id="status" class="tag"><b></b>System online</div>
-  <button id="gear" title="Settings" aria-label="Settings">&#9881;</button>
+  <button id="gear" class="hudIcon" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6 1.7 1.7 0 0 0 9.93 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></button>
 
   <main>
     <div class="left">
@@ -209,7 +211,7 @@
 
 
   <!-- ---------- DISPLAY PANEL: the Atlas Player (more panels can go here later) ---------- -->
-  <button id="playerBtn" title="Atlas Player" aria-label="Atlas Player">&#9835;</button>
+  <button id="playerBtn" class="hudIcon" title="Atlas Player" aria-label="Atlas Player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
   <section id="panel" aria-label="Atlas Player">
     <header class="pHead"><span class="tag"><b></b><span id="pTitle">Audio // YouTube Music</span></span>
       <button id="pClose" title="Close the player">&#10005;</button></header>
@@ -372,7 +374,7 @@ let S = loadSettings();
 function applySettings(){
   const nm = (S.assistantName || '').trim();
   document.getElementById('nameText').textContent = nm ? nm.toUpperCase() : 'UNNAMED';
-  document.title = nm || 'Assistant';
+  document.title = nm || 'Atlas';
   document.getElementById('bg').style.backgroundImage = S.background ? `url("${S.background}")` : 'none';
   document.getElementById('bg').style.opacity = S.bgBright;
 }
@@ -1591,15 +1593,57 @@ function renderNowPlaying(islandDown){
   const song = (np.title || '') + '|' + (np.artist || '');
   if (song !== npSongKey){ npSongKey = song; loadLyrics(np.title, np.artist, np.duration); }
 }
-async function loadArt(){
+// Album cover. Windows only reports Chrome's logo for anything playing in a Chrome app, so:
+//  1) YouTube Music: ask the helper which video is playing and use YouTube's cover for it
+//  2) otherwise: Apple's public song search
+//  3) other (non-Chrome) players: the art Windows reports, via the Dynamic Island
+let artToken = 0;
+function setArt(src){
   const box = P('npArtBox');
+  if (!src){ box.classList.remove('has'); return; }
+  const img = new Image();
+  img.onload = () => { P('npArt').src = src; box.classList.add('has'); };
+  img.onerror = () => box.classList.remove('has');
+  img.src = src;
+}
+const normName = s => String(s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+async function itunesArt(title, artist){
   try {
-    const r = await islandGet('/art');
-    if (!r.ok) throw 0;
-    const url = URL.createObjectURL(await r.blob());
-    if (npArtUrl) URL.revokeObjectURL(npArtUrl);
-    npArtUrl = url; P('npArt').src = url; box.classList.add('has');
-  } catch (e) { box.classList.remove('has'); }
+    const a = String(artist || '').split(/,|&| x | feat\.? /i)[0].trim();
+    const r = await (await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&term=' + encodeURIComponent(a + ' ' + cleanTitle(title)))).json();
+    const t = normName(title), an = normName(a);
+    const hit = r.results.find(x => normName(x.artistName).includes(an) && normName(x.trackName) === t)
+             || r.results.find(x => normName(x.artistName).includes(an) && normName(x.trackName).includes(t));
+    return hit ? hit.artworkUrl100.replace('100x100bb', '600x600bb') : null;
+  } catch (e) { return null; }
+}
+async function loadArt(){
+  const my = ++artToken, song = np ? { ...np } : null;
+  if (!song || !song.title){ setArt(null); return; }
+  const fromChrome = /^Chrome\./i.test(song.app || '');
+  if (!fromChrome && song.hasArt !== false){
+    try {
+      const r = await islandGet('/art');
+      if (r.ok){ const url = URL.createObjectURL(await r.blob()); if (npArtUrl) URL.revokeObjectURL(npArtUrl); npArtUrl = url; if (my === artToken) setArt(url); return; }
+    } catch (e) {}
+  }
+  // YouTube Music: which video is playing? (wait a moment so its address has caught up with the new song)
+  await new Promise(r => setTimeout(r, 1200));
+  if (my !== artToken) return;
+  let vid = null;
+  try { const d = await helper('/yt-now', {}, 15000); vid = d && d.videoId; } catch (e) {}
+  if (my !== artToken) return;
+  if (vid){
+    setArt('https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg');
+    // check once more in case the address was still on the previous song
+    setTimeout(async () => {
+      if (my !== artToken) return;
+      try { const d2 = await helper('/yt-now', {}, 15000); if (my === artToken && d2 && d2.videoId && d2.videoId !== vid) setArt('https://i.ytimg.com/vi/' + d2.videoId + '/hqdefault.jpg'); } catch (e) {}
+    }, 4000);
+    return;
+  }
+  const it = await itunesArt(song.title, song.artist);
+  if (my === artToken) setArt(it);
 }
 function npPosition(){
   if (!np || typeof np.position !== 'number') return null;           // older Dynamic Island: no position
