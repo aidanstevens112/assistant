@@ -732,8 +732,8 @@ const TOOLS = [
 ];
 TOOLS.push({ name: 'control_music', description: 'Control whatever music is playing on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play, pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Cannot pick a specific song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
-TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known).',
-  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status'] }, query: { type: 'string' } }, required: ['action'] } });
+TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known). bot_on / bot_off turn the bot program itself on or off; bot_status says whether it is running.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status','bot_on','bot_off','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
 TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player. Open YouTube Music (his installed Chrome app), or open its search results for a song, artist, album or playlist (include the artist when known, e.g. "Sunflower Post Malone"). Use this for any "play X" request unless he explicitly says Apple Music. It finds it in his YouTube Music app and presses play (his own playlists like "Studying" come from his library).',
   input_schema: { type: 'object', properties: { query: { type: 'string', description: 'What to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
 TOOLS.push({ name: 'music_library', description: "ONLY when he explicitly says 'Apple Music': play music in his Apple Music app (one of his playlists, or any song or album, include the artist when known), shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Otherwise use youtube_music. For pause/skip/volume use control_music.",
@@ -1008,6 +1008,9 @@ async function discordBot(route, body){
 }
 // action: play (with query), skip, stop, pause, resume, status
 async function discordMusic({ action, query }){
+  if (action === 'bot_on') return botPower('on');
+  if (action === 'bot_off') return botPower('off');
+  if (action === 'bot_status') return botPower('status');
   try {
     if (action === 'play'){
       if (!query) return 'Tell me what to play in Discord.';
@@ -1024,10 +1027,23 @@ async function discordMusic({ action, query }){
     return d.message;
   } catch (e) { return e.message; }
 }
+// Turn the Discord bot program on/off on this PC (through the Atlas helper)
+async function botPower(what){
+  try {
+    const d = await helper(what === 'on' ? '/bot-on' : what === 'off' ? '/bot-off' : '/bot-status', {}, 20000);
+    if (!d) return "I can't reach the Atlas helper, so I can't switch the Discord bot.";
+    if (what === 'status') return d.running ? 'The Discord bot is on.' : 'The Discord bot is off.';
+    return d.message;
+  } catch (e) { return e.message; }
+}
 // Quick Discord commands (no API cost). Anything mentioning Discord goes here.
 async function quickDiscord(text){
   const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
   if (!/\bdiscord\b/.test(t)) return null;
+  // turning the bot itself on/off (through the Atlas helper)
+  if (/\b(turn on|start|launch|boot up|wake up|open) (up )?(the |my )?discord (music )?bot\b|^discord bot on$/.test(t)) return await botPower('on');
+  if (/\b(turn off|shut down|shutdown|kill|close|stop) (the |my )?discord (music )?bot\b|^discord bot off$/.test(t)) return await botPower('off');
+  if (/^is (the |my )?discord (music )?bot (on|running)$/.test(t)) return await botPower('status');
   const d = '(?: (?:in|on|to|through|for) (?:the )?discord| discord)';
   let m;
   if ((m = t.match(new RegExp('^(?:play|queue|put on|add) (.+?)' + d + '$'))) || (m = t.match(/^discord (?:play|queue) (.+)$/))) {
