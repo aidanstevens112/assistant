@@ -2390,7 +2390,7 @@ document.addEventListener('keydown', e => {
 
 
 /* =====================================================================
-   WAKE BUTTON: mouse side button 4 (back) or Alt+Space, from anywhere in Windows.
+   WAKE SHORTCUT: Alt+Space, from anywhere in Windows.
    The helper watches for the press and tells this page through a little event
    stream on localhost:48726. Pressing it = "Atlas, ..." without saying the name.
    ===================================================================== */
@@ -2424,7 +2424,7 @@ function connectWake(){
   try {
     wakeSrc = new EventSource('http://localhost:48726/events');
     wakeSrc.addEventListener('wake', () => wakeNow());
-    wakeSrc.addEventListener('hello', () => console.info('[atlas] Wake button connected (mouse side button 4 or Alt+Space).'));
+    wakeSrc.addEventListener('hello', () => console.info('[atlas] Wake shortcut connected (Alt+Space).'));
     // EventSource reconnects by itself if the helper restarts
   } catch (e) { console.info('[atlas] Wake button not available:', e.message); }
 }
