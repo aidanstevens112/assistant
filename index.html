@@ -1267,6 +1267,7 @@ const SPEECH_FIXES = [
   [/\byeets\b/gi, "Yeat's"],                                  // "yeets new album" -> Yeat's new album
   [/\b(play|by|from|of|song|album|playlist)\s+yet\b/gi, '$1 Yeat'],   // "play yet" -> play Yeat (but "not yet" is left alone)
   [/\byeat'?s\b/gi, "Yeat's"],
+  [/\b(scrub|scrubb|skrub|sklub|sclub|s club|s-club|skub|skulb|sculb|skull b|school b)\b/gi, 'SKLUB'],   // Yeat song
 ];
 function fixSpeech(t){ for (const [from, to] of SPEECH_FIXES) t = t.replace(from, to); return t; }
 
