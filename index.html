@@ -710,7 +710,7 @@ Bluntness level: ${S.blunt}% (0 = gentle and diplomatic, 100 = as direct as poss
 He is an accounting student (Texas A&M, audit track). His words come from speech-to-text, which mishears names: "yeet" or "yet" in a music request means the rapper Yeat. For coursework, follow standard course methodology and don't round until the final answer.
 Your reply will be SPOKEN, so: 1 to 2 short sentences by default (under 40 words). No lists, no markdown, no emojis, no URLs. Only go longer if he explicitly asks for detail.
 You have tools: control his music (play/pause/skip/volume) and play playlists, albums or songs from his Apple Music library, open websites (in Chrome), open desktop apps by name, move windows between his left, middle and right monitors, set timers, get the weather (his home city is ${S.homeCity}), search the web, and read (not send) his Google Calendar and Gmail. Use them when they help; don't ask permission for read-only lookups.
-Multi-step requests: if he asks for several things at once (e.g. "open Canvas on the middle monitor, play my study playlist, and set a 50 minute timer"), do every step in order with your tools, without stopping to check in between, then reply with ONE short summary. If a step fails, still do the rest and mention what failed. Music: YouTube Music is his default player. For any song/artist/album/playlist request, use youtube_music (it opens the search results). Only use music_library (the Apple Music app) when he explicitly says "Apple Music".
+Multi-step requests: if he asks for several things at once (e.g. "open Canvas on the middle monitor, play my study playlist, and set a 50 minute timer"), do every step in order with your tools, without stopping to check in between, then reply with ONE short summary. If a step fails, still do the rest and mention what failed. Music: YouTube Music is his default player. For any song/artist/album/playlist request, use youtube_music (it plays it in his YouTube Music app). Only use music_library (the Apple Music app) when he explicitly says "Apple Music".
 When summarizing emails or events, give the gist in a sentence or two (who/what/when), never read full emails aloud unless asked. You cannot send emails, delete anything, or change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
@@ -732,8 +732,8 @@ const TOOLS = [
 ];
 TOOLS.push({ name: 'control_music', description: 'Control whatever music is playing on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play, pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Cannot pick a specific song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
-TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player. Open YouTube Music (his installed Chrome app), or open its search results for a song, artist, album or playlist (include the artist when known, e.g. "Sunflower Post Malone"). Use this for any "play X" request unless he explicitly says Apple Music. It opens the search page; he picks what to play.',
-  input_schema: { type: 'object', properties: { query: { type: 'string', description: 'What to search for. Leave empty to just open YouTube Music.' } } } });
+TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player. Open YouTube Music (his installed Chrome app), or open its search results for a song, artist, album or playlist (include the artist when known, e.g. "Sunflower Post Malone"). Use this for any "play X" request unless he explicitly says Apple Music. It finds it in his YouTube Music app and presses play (his own playlists like "Studying" come from his library).',
+  input_schema: { type: 'object', properties: { query: { type: 'string', description: 'What to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
 TOOLS.push({ name: 'music_library', description: "ONLY when he explicitly says 'Apple Music': play music in his Apple Music app (one of his playlists, or any song or album, include the artist when known), shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Otherwise use youtube_music. For pause/skip/volume use control_music.",
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play_playlist','shuffle_playlist','play_album','play_song','play_any','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','open_player'] }, name: { type: 'string', description: 'Name of the playlist, album or song (add the artist for songs/albums when known)' } }, required: ['action'] } });
 TOOLS.push({ name: 'open_app', description: 'Open a desktop app on his PC by name, e.g. "Apple Music", "Discord", "Word", "Excel", "File Explorer", "Calculator", "Claude". Use for apps; use open_website for websites.',
@@ -979,12 +979,18 @@ async function quickMusic(text){
 
 /* ---- YouTube Music (installed as a Chrome app), opened through the Atlas helper ---- */
 function ytUrl(q){ return q ? 'https://music.youtube.com/search?q=' + encodeURIComponent(q) : 'https://music.youtube.com/'; }
-async function youtubeMusic({ query }){
+// Opens / plays in your installed YouTube Music app window through the Atlas helper (no new windows).
+// kind: song / album / playlist / artist / any. With no query it just opens the app.
+async function youtubeMusic({ query, kind }){
   const q = String(query || '').trim();
-  let d = null;
-  try { d = await helper('/yt-open', { query: q }, 15000); } catch (e) {}
-  if (!d) window.open(ytUrl(q), '_blank');           // helper not running: open it as a tab instead
-  return q ? `Pulled up ${q} on YouTube Music.` : 'YouTube Music is open.';
+  let d = null, err = null;
+  setStatus(q ? 'Finding it on YouTube Music…' : 'Opening YouTube Music…');
+  try { d = await helper(q ? '/yt-play' : '/yt-open', { query: q, kind: kind || 'any' }, 45000); }
+  catch (e) { err = e; }
+  if (d) return q ? `Playing ${d.playing} on YouTube Music.` : 'YouTube Music is open.';
+  // helper not running (or the page changed): fall back to opening the search page
+  window.open(ytUrl(q), '_blank');
+  return err ? `I opened the YouTube Music search, but couldn't press play myself: ${err.message}` : (q ? `Pulled up ${q} on YouTube Music. The Atlas helper isn't running, so press play yourself.` : 'YouTube Music is open.');
 }
 // Quick music commands that go to YouTube Music, the default player (no API cost).
 // Anything that mentions "Apple Music" is left for the Apple Music commands below.
@@ -995,21 +1001,21 @@ async function quickYouTube(text){
   // shuffle/repeat only exist for the Apple Music app
   if (/^(turn )?(shuffle|repeat)( on| off)?$|^turn (on|off) (shuffle|repeat)$|^(repeat|loop) (this|the) song$|^stop repeating$/.test(t))
     return 'I can only change shuffle and repeat in the Apple Music app. Say "Apple Music" with it, or click it in YouTube Music.';
-  let m, q = null;
+  let m, q = null, kind = 'any';
   const yt = '(?: (?:on|in|from) (?:the )?youtube music(?: app)?)?';   // optional "on YouTube Music" at the end
   if (/^(open|launch|start|pull up|bring up|go to)( up)?( the| my)? (youtube music|music)( app)?$/.test(t)) return await youtubeMusic({});
   if ((m = t.match(/^(?:search(?: for)?|find|look up|pull up) (.+?) (?:on|in) (?:the )?youtube music(?: app)?$/))) q = m[1];
   else if ((m = t.match(/^(?:search )?(?:the )?youtube music(?: app)? (?:for )?(.+)$/))) q = m[1];
-  else if ((m = t.match(new RegExp('^(?:shuffle|play|put on) (?:my |the )?(.+?) playlist' + yt + '$'))) || (m = t.match(new RegExp('^(?:shuffle|play|put on) (?:my |the )?playlist (.+?)' + yt + '$')))) q = m[1] + ' playlist';
-  else if ((m = t.match(new RegExp('^(?:play|put on) (?:the )?album (.+?)' + yt + '$'))) || (m = t.match(new RegExp('^(?:play|put on) (?:the )?(.+?) album' + yt + '$')))) q = m[1] + ' album';
-  else if ((m = t.match(new RegExp('^(?:play|put on) (?:the )?song (.+?)' + yt + '$')))) q = m[1];
-  else if ((m = t.match(new RegExp('^(?:play|put on) (.+?) by (.+?)' + yt + '$')))) q = m[1] + ' ' + m[2];
+  else if ((m = t.match(new RegExp('^(?:shuffle|play|put on) (?:my |the )?(.+?) playlist' + yt + '$'))) || (m = t.match(new RegExp('^(?:shuffle|play|put on) (?:my |the )?playlist (.+?)' + yt + '$')))) { q = m[1] + ' playlist'; kind = 'playlist'; }
+  else if ((m = t.match(new RegExp('^(?:play|put on) (?:the )?album (.+?)' + yt + '$'))) || (m = t.match(new RegExp('^(?:play|put on) (?:the )?(.+?) album' + yt + '$')))) { q = m[1] + ' album'; kind = 'album'; }
+  else if ((m = t.match(new RegExp('^(?:play|put on) (?:the )?song (.+?)' + yt + '$')))) { q = m[1]; kind = 'song'; }
+  else if ((m = t.match(new RegExp('^(?:play|put on) (.+?) by (.+?)' + yt + '$')))) { q = m[1] + ' ' + m[2]; kind = 'song'; }
   else if ((m = t.match(new RegExp('^(?:play|put on) (?:some )?(.+?)' + yt + '$')))) {
     // "play Yeat", "play some SKLUB" -- but not "play", "play it", "play music", "play pause"
     if (!/^(it|this|that|music|the music|song|the song|something|pause|play)$/.test(m[1])) q = m[1];
   }
   if (q === null) return null;
-  return await youtubeMusic({ query: q });
+  return await youtubeMusic({ query: q, kind });
 }
 
 
