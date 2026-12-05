@@ -169,6 +169,15 @@
       </label>
       <label for="sWake">Wake word</label>
       <input id="sWake" type="text" autocomplete="off" placeholder="Leave blank to use the assistant's name">
+      <label for="sFollow">Keep listening after a reply (no wake word needed)</label>
+      <select id="sFollow">
+        <option value="0">Off: always say the name</option>
+        <option value="5">5 seconds</option>
+        <option value="8">8 seconds</option>
+        <option value="12">12 seconds</option>
+        <option value="20">20 seconds</option>
+      </select>
+      <div class="hint">Say "thanks" or "that's all" to end it early.</div>
       <label for="sClaudeKey">Claude API key</label>
       <input id="sClaudeKey" type="password" autocomplete="off" placeholder="Paste your key here (saved only on this computer)">
       <label for="sModel">Brain</label>
@@ -241,6 +250,7 @@ const DEFAULTS = {
   brain: "auto",
   listen: false,
   wakeWord: "",
+  followUp: 8,
   homeCity: "College Station, TX",
   gClientId: "",
   screenMap: {},
@@ -597,7 +607,7 @@ function openSettings(){
   $('sName').value = S.assistantName; $('sUser').value = S.userName; $('sGreet').value = S.greeting;
   $('sUseEl').checked = !!S.useEl; $('sElKey').value = S.elKey || ''; $('sElVoice').value = S.elVoice || '';
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
-  $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'auto';
+  $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'auto'; $('sFollow').value = String(S.followUp ?? 8);
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('humorVal').textContent = S.humor + '%';
   $('sBlunt').value = S.blunt; $('bluntVal').textContent = S.blunt + '%';
@@ -613,7 +623,7 @@ function readForm(){
   S.voice = $('sVoice').value; S.rate = Number($('sRate').value);
   S.useEl = $('sUseEl').checked; S.elKey = $('sElKey').value.trim(); S.elVoice = $('sElVoice').value.trim();
   S.bgBright = Number($('sBgB').value);
-  S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value;
+  S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value);
   S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
   S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
   if (pendingBg !== null) S.background = pendingBg;
@@ -1269,12 +1279,25 @@ async function handleRequest(text){
   try { if (!reply) reply = await askClaude(text); }
   catch (e) { reply = "I can't reach the Claude API right now. Check your internet."; }
   setStatus(listenLabel());
+  // after the reply, keep listening for a follow-up. Not after starting music, though:
+  // the mic would hear the song's lyrics and treat them as requests.
+  followUpNext = !/^(playing|now playing|skipped|resum|shuffle on|repeating)/i.test(String(reply).trim());
   speak(reply);
 }
 
 /* ---- Wake-word listening (Edge/Chrome built-in speech recognition) ---- */
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recOn = false, paused = false, awaitingCommand = false, awaitTimer = null;
+let inFollowUp = false, followUpNext = false;   // the "keep listening after a reply" window
+function startFollowUp(){
+  const secs = Number(S.followUp ?? 8);
+  if (!secs || !S.listen || !rec) return;
+  awaitingCommand = true; inFollowUp = true;
+  setStatus('Listening… (no need to say the name)'); energy = 1;
+  clearTimeout(awaitTimer);
+  awaitTimer = setTimeout(endFollowUp, secs * 1000);
+}
+function endFollowUp(){ awaitingCommand = false; inFollowUp = false; clearTimeout(awaitTimer); setStatus(listenLabel()); }
 
 function listenLabel(){
   if (!S.listen) return 'System online';
@@ -1287,8 +1310,19 @@ function normalize(t){ return t.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').repla
 function onHeard(transcript){
   const t = normalize(transcript), w = normalize(wakeName());
   if (awaitingCommand){
-    awaitingCommand = false; clearTimeout(awaitTimer);
-    handleRequest(transcript); return;
+    // drop the name if he said it anyway ("Atlas, skip this")
+    let req = transcript.trim();
+    if (w && t.startsWith(w)) req = req.replace(new RegExp('^\\W*' + w.split(' ').join('\\W+') + '\\W*', 'i'), '');
+    const r = normalize(req);
+    if (inFollowUp){
+      if (r.length < 3) return;                                  // a cough or "uh": keep waiting
+      if (/^(thanks|thank you|thank u|thats all|that's all|that is all|never mind|nevermind|nope|no|im good|i'm good|all good|cool|ok|okay|got it|stop listening)( atlas)?$/.test(r)){
+        endFollowUp(); return;                                   // he's done: go back to needing the name
+      }
+    }
+    awaitingCommand = false; inFollowUp = false; clearTimeout(awaitTimer);
+    if (r.length > 1) handleRequest(req);
+    return;
   }
   if (!w) return;
   const i = t.indexOf(w);
@@ -1335,6 +1369,7 @@ function pauseListening(){ paused = true; if (rec && recOn){ try { rec.abort(); 
 function resumeListening(){
   paused = false;
   if (rec && S.listen && !recOn) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 400);
+  if (followUpNext){ followUpNext = false; setTimeout(startFollowUp, 450); }   // he just got an answer: listen for a follow-up
 }
 
 /* Push-to-talk backup: press T (or say the wake word) to ask something */
