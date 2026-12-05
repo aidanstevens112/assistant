@@ -710,7 +710,7 @@ Bluntness level: ${S.blunt}% (0 = gentle and diplomatic, 100 = as direct as poss
 He is an accounting student (Texas A&M, audit track). His words come from speech-to-text, which mishears names: "yeet" or "yet" in a music request means the rapper Yeat. For coursework, follow standard course methodology and don't round until the final answer.
 Your reply will be SPOKEN, so: 1 to 2 short sentences by default (under 40 words). No lists, no markdown, no emojis, no URLs. Only go longer if he explicitly asks for detail.
 You have tools: control his music (play/pause/skip/volume) and play playlists, albums or songs from his Apple Music library, open websites (in Chrome), open desktop apps by name, move windows between his left, middle and right monitors, set timers, get the weather (his home city is ${S.homeCity}), search the web, and read (not send) his Google Calendar and Gmail. Use them when they help; don't ask permission for read-only lookups.
-Multi-step requests: if he asks for several things at once (e.g. "open Canvas on the middle monitor, play my study playlist, and set a 50 minute timer"), do every step in order with your tools, without stopping to check in between, then reply with ONE short summary. If a step fails, still do the rest and mention what failed. Music: YouTube Music is his default player. For any song/artist/album/playlist request, use youtube_music (it plays it in his YouTube Music app). Only use music_library (the Apple Music app) when he explicitly says "Apple Music".
+Multi-step requests: if he asks for several things at once (e.g. "open Canvas on the middle monitor, play my study playlist, and set a 50 minute timer"), do every step in order with your tools, without stopping to check in between, then reply with ONE short summary. If a step fails, still do the rest and mention what failed. Music: YouTube Music is his default player. For any song/artist/album/playlist request, use youtube_music (it plays it in his YouTube Music app). Only use music_library (the Apple Music app) when he explicitly says "Apple Music". If he mentions Discord, use discord_music (his Discord bot plays it in his voice channel).
 When summarizing emails or events, give the gist in a sentence or two (who/what/when), never read full emails aloud unless asked. You cannot send emails, delete anything, or change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
@@ -732,6 +732,8 @@ const TOOLS = [
 ];
 TOOLS.push({ name: 'control_music', description: 'Control whatever music is playing on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play, pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Cannot pick a specific song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
+TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known).',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status'] }, query: { type: 'string' } }, required: ['action'] } });
 TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player. Open YouTube Music (his installed Chrome app), or open its search results for a song, artist, album or playlist (include the artist when known, e.g. "Sunflower Post Malone"). Use this for any "play X" request unless he explicitly says Apple Music. It finds it in his YouTube Music app and presses play (his own playlists like "Studying" come from his library).',
   input_schema: { type: 'object', properties: { query: { type: 'string', description: 'What to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
 TOOLS.push({ name: 'music_library', description: "ONLY when he explicitly says 'Apple Music': play music in his Apple Music app (one of his playlists, or any song or album, include the artist when known), shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Otherwise use youtube_music. For pause/skip/volume use control_music.",
@@ -992,6 +994,54 @@ async function youtubeMusic({ query, kind }){
   window.open(ytUrl(q), '_blank');
   return err ? `I opened the YouTube Music search, but couldn't press play myself: ${err.message}` : (q ? `Pulled up ${q} on YouTube Music. The Atlas helper isn't running, so press play yourself.` : 'YouTube Music is open.');
 }
+/* ---- Discord music bot (runs on this PC, http://localhost:48725) ---- */
+const DISCORD_BOT = 'http://localhost:48725';
+async function discordBot(route, body){
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 45000);
+  let r;
+  try { r = await fetch(DISCORD_BOT + route, { method: 'POST', body: JSON.stringify(body || {}), signal: ac.signal }); }   // plain text on purpose (no preflight)
+  catch (e) { throw new Error("I can't reach the Discord bot. Start it with start-bot.cmd in your atlas-discord-bot folder."); }
+  finally { clearTimeout(tm); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.ok) throw new Error(d.error || ('Discord bot error ' + r.status));
+  return d;
+}
+// action: play (with query), skip, stop, pause, resume, status
+async function discordMusic({ action, query }){
+  try {
+    if (action === 'play'){
+      if (!query) return 'Tell me what to play in Discord.';
+      setStatus('Sending it to Discord…');
+      const d = await discordBot('/play', { query });
+      return d.queued ? `Queued ${d.title} in Discord.` : `Playing ${d.title} in ${d.channel}.`;
+    }
+    if (action === 'status'){
+      const d = await discordBot('/status');
+      if (!d.playing) return 'Nothing is playing in Discord.';
+      return `Discord is ${d.paused ? 'paused on' : 'playing'} ${d.playing}${d.upNext && d.upNext.length ? `, then ${d.upNext.length} more` : ''}.`;
+    }
+    const d = await discordBot('/' + action);
+    return d.message;
+  } catch (e) { return e.message; }
+}
+// Quick Discord commands (no API cost). Anything mentioning Discord goes here.
+async function quickDiscord(text){
+  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
+  if (!/\bdiscord\b/.test(t)) return null;
+  const d = '(?: (?:in|on|to|through|for) (?:the )?discord| discord)';
+  let m;
+  if ((m = t.match(new RegExp('^(?:play|queue|put on|add) (.+?)' + d + '$'))) || (m = t.match(/^discord (?:play|queue) (.+)$/))) {
+    const q = m[1].replace(/^(?:the )?song /, '').replace(/ by /, ' ');
+    return await discordMusic({ action: 'play', query: q });
+  }
+  if (/^(skip|next)\b/.test(t) || /^discord (skip|next)/.test(t)) return await discordMusic({ action: 'skip' });
+  if (/^(stop|end)\b/.test(t) || /^discord stop/.test(t)) return await discordMusic({ action: 'stop' });
+  if (/^pause\b/.test(t) || /^discord pause/.test(t)) return await discordMusic({ action: 'pause' });
+  if (/^(resume|unpause|continue)\b/.test(t) || /^discord (resume|unpause)/.test(t)) return await discordMusic({ action: 'resume' });
+  if (/^what('s| is) (playing|on)\b/.test(t) || /queue/.test(t)) return await discordMusic({ action: 'status' });
+  return null;   // something else about Discord: let the AI handle it
+}
+
 // Quick music commands that go to YouTube Music, the default player (no API cost).
 // Anything that mentions "Apple Music" is left for the Apple Music commands below.
 // Plain transport words ("play", "play it", "play music", "play pause") are left for the controls.
@@ -1121,6 +1171,7 @@ async function runTool(name, input){
     if (name === 'get_recent_emails') return await getEmails(input);
     if (name === 'control_music') return await controlMusic(input);
     if (name === 'youtube_music') return await youtubeMusic(input);
+    if (name === 'discord_music') return await discordMusic(input);
     if (name === 'music_library') return await musicLibrary(input);
     return 'Unknown tool.';
   } catch (e) { return 'Error: ' + e.message; }
@@ -1342,13 +1393,13 @@ async function handleRequest(text){
   if (!text) return;
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
-  let reply = (await runProtocol(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
+  let reply = (await runProtocol(text)) || (await quickDiscord(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
   try { if (!reply) reply = await askClaude(text); }
   catch (e) { reply = "I can't reach the Claude API right now. Check your internet."; }
   setStatus(listenLabel());
   // after the reply, keep listening for a follow-up. Not after starting music, though:
   // the mic would hear the song's lyrics and treat them as requests.
-  followUpNext = !/^(playing|now playing|skipped|resum|shuffle on|repeating)/i.test(String(reply).trim());
+  followUpNext = !/^(playing|now playing|skipped|resum|shuffle on|repeating|queued)/i.test(String(reply).trim());
   speak(reply);
 }
 
