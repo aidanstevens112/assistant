@@ -259,9 +259,28 @@
       <div class="hint">"Natural" voices sound best but need internet.</div>
       <label for="sRate">Speaking speed: <span id="rateVal"></span></label>
       <input id="sRate" type="range" min="0.7" max="1.4" step="0.05" style="width:100%">
-      <label style="display:flex;gap:8px;align-items:center;margin-top:20px">
-        <input id="sUseEl" type="checkbox"> Use ElevenLabs voice
-      </label>
+      <label for="sVoiceEngine" style="margin-top:20px">Atlas's voice</label>
+      <select id="sVoiceEngine">
+        <option value="gemini">Gemini voice (recommended, uses your Gemini key on your PC)</option>
+        <option value="elevenlabs">ElevenLabs voice</option>
+        <option value="browser">Built-in Windows voice (free, robotic)</option>
+      </select>
+      <label for="sGVoice">Gemini voice</label>
+      <select id="sGVoice">
+        <option value="Charon">Charon (calm, deep, informative)</option>
+        <option value="Orus">Orus (firm)</option>
+        <option value="Fenrir">Fenrir (excitable)</option>
+        <option value="Iapetus">Iapetus (clear)</option>
+        <option value="Algenib">Algenib (gravelly)</option>
+        <option value="Alnilam">Alnilam (firm)</option>
+        <option value="Enceladus">Enceladus (breathy)</option>
+        <option value="Puck">Puck (upbeat)</option>
+        <option value="Zephyr">Zephyr (bright)</option>
+        <option value="Kore">Kore (firm, female)</option>
+        <option value="Aoede">Aoede (breezy, female)</option>
+      </select>
+      <div class="hint">Your Gemini key is NOT typed here. It lives only on your PC, in Documents\Assistant\gemini-key.txt. If Gemini can't be reached, Atlas uses the built-in voice.</div>
+      <input id="sUseEl" type="checkbox" style="display:none">
       <label for="sElKey">ElevenLabs API key</label>
       <input id="sElKey" type="password" autocomplete="off" placeholder="Paste your key here (saved only on this computer)">
       <label for="sElVoice">ElevenLabs Voice ID</label>
@@ -281,11 +300,14 @@
         <option value="20">20 seconds</option>
       </select>
       <div class="hint">Say "thanks" or "that's all" to end it early.</div>
-      <label for="sClaudeKey">Claude API key</label>
+      <label for="sClaudeKey">Claude API key (optional backup brain)</label>
       <input id="sClaudeKey" type="password" autocomplete="off" placeholder="Paste your key here (saved only on this computer)">
       <label for="sModel">Brain</label>
       <select id="sModel">
-        <option value="auto">Auto: Haiku for simple, Sonnet for complex (recommended)</option>
+        <option value="gemini-auto">Gemini Auto: Flash-Lite for simple, Flash for complex (recommended)</option>
+        <option value="gemini-3.5-flash-lite">Gemini Fast: Flash-Lite (cheapest)</option>
+        <option value="gemini-3.8-flash">Gemini Smart: Flash (multi-step tasks)</option>
+        <option value="auto">Claude Auto: Haiku for simple, Sonnet for complex</option>
         <option value="claude-haiku-5-5">Fast: Haiku (cheapest, simple requests)</option>
         <option value="claude-sonnet-5-5">Smart: Sonnet (multi-step tasks)</option>
         <option value="claude-opus-5-5">Smartest: Opus (most expensive)</option>
@@ -350,12 +372,14 @@ const DEFAULTS = {
   bgBright: 0.85,
   useEl: false,
   claudeKey: "",
-  brain: "auto",
+  brain: "gemini-auto",
+  voiceEngine: "gemini",   // gemini | elevenlabs | browser
+  gVoice: "Charon",        // which Gemini voice Atlas uses
   listen: false,
   wakeWord: "",
   followUp: 8,
   duck: true,        // turn the music down while Atlas talks (needs the helper)
-  duckLevel: 20,     // music volume (percent) while Atlas talks
+  duckPct: 8,        // music volume (percent of normal) while Atlas talks
   homeCity: "College Station, TX",
   gClientId: "",
   screenMap: {},
@@ -374,6 +398,9 @@ function saveSettings(){
   catch(e){ return false; }   // usually means the background image is too big
 }
 let S = loadSettings();
+if (!S.geminiSwitch){   // one-time move to Gemini for the brain and the voice (Dec 2026)
+  S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Charon'; saveSettings();
+}
 
 function applySettings(){
   const nm = (S.assistantName || '').trim();
@@ -494,7 +521,17 @@ function speakBrowser(text, onBlocked){
 /* ---- Which voice to use: ElevenLabs if set up, otherwise the free Windows voice ---- */
 function speak(text, onBlocked){
   pauseListening();
-  if (S.useEl && S.elKey && S.elVoice && text.length <= 350){
+  const eng = S.voiceEngine || (S.useEl ? 'elevenlabs' : 'browser');
+  if (eng === 'gemini'){
+    speakGemini(text).catch(err => {
+      speaking = false;
+      console.warn('[atlas] Gemini voice failed:', err.message);
+      if (/NO_KEY/.test(err.message)) geminiNoKeyNote();
+      speakBrowser(text, onBlocked);   // offline, out of quota, helper off, or no key yet: built-in voice
+    });
+    return;
+  }
+  if (eng === 'elevenlabs' && S.elKey && S.elVoice && text.length <= 350){
     speakEleven(text, onBlocked)
       .catch(() => new Promise(r => setTimeout(r, 800)).then(() => speakEleven(text, onBlocked)))   // one automatic retry
       .catch(err => {
@@ -614,12 +651,16 @@ async function playVoice(audio, text, data, viaHelper, onBlocked){
 /* Plays Atlas's voice through the helper (music ducks to S.duckLevel %). Acts like an <audio> element. */
 async function helperVoice(b64, expected){
   let d;
-  try { d = await helper('/say', { audio: b64, duck: S.duckLevel || 20 }, 6000); } catch (e) { return null; }
+  try { d = await helper('/say', { audio: b64, duck: S.duckPct || 8 }, 6000); } catch (e) { return null; }
   if (!d) return null;
+  return helperPlayer(expected || d.seconds);
+}
+function helperPlayer(seconds){
+  const d = { seconds };
   const t0 = performance.now();
   const v = {
     paused: false,
-    duration: expected || d.seconds || 1,
+    duration: d.seconds || 1,
     get currentTime(){ return (performance.now() - t0) / 1000; },
     onplay: null, onended: null,
     pause(){ if (v.paused) return; v.paused = true; clearInterval(v.poll); helper('/say-stop', {}, 2000).catch(() => {}); },
@@ -637,6 +678,25 @@ async function helperVoice(b64, expected){
     }
   };
   return v;
+}
+
+/* ---- Gemini voice: the helper asks Gemini for the audio (key stays on the PC), then plays it with the music turned down ---- */
+async function speakGemini(text){
+  if (synth) synth.cancel();
+  if (currentAudio){ currentAudio.pause(); currentAudio = null; }
+  clearTimeout(hideTimer);
+  const myId = ++speechId;
+  const said = String(text).replace(/[*_#`]+/g, '').slice(0, 1500);
+  const d = await helper('/gemini-say', { text: said, voice: S.gVoice || 'Charon',
+    style: 'calm, confident and natural, with dry understated wit, at a brisk conversational pace', duck: S.duckPct || 8 }, 45000);
+  if (!d) throw new Error('the Atlas helper is not running');
+  if (myId !== speechId) return;   // something newer is being said (the helper's next voice replaces this one)
+  return playVoice(helperPlayer(d.seconds), said, {}, true);
+}
+let geminiNoteShown = false;
+function geminiNoKeyNote(){
+  if (geminiNoteShown) return; geminiNoteShown = true;
+  console.info('[atlas] No Gemini key yet: paste it into Documents\\Assistant\\gemini-key.txt on your PC.');
 }
 
 function showWords(text, allOn){
@@ -757,7 +817,8 @@ function openSettings(){
   $('sName').value = S.assistantName; $('sUser').value = S.userName; $('sGreet').value = S.greeting;
   $('sUseEl').checked = !!S.useEl; $('sElKey').value = S.elKey || ''; $('sElVoice').value = S.elVoice || '';
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
-  $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'auto'; $('sFollow').value = String(S.followUp ?? 8);
+  $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
+  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Charon'; $('sFollow').value = String(S.followUp ?? 8);
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('humorVal').textContent = S.humor + '%';
   $('sBlunt').value = S.blunt; $('bluntVal').textContent = S.blunt + '%';
@@ -771,7 +832,7 @@ function readForm(){
   S.assistantName = $('sName').value.trim(); S.userName = $('sUser').value.trim();
   S.greeting = $('sGreet').value.trim() || DEFAULTS.greeting;
   S.voice = $('sVoice').value; S.rate = Number($('sRate').value);
-  S.useEl = $('sUseEl').checked; S.elKey = $('sElKey').value.trim(); S.elVoice = $('sElVoice').value.trim();
+  S.voiceEngine = $('sVoiceEngine').value; S.gVoice = $('sGVoice').value; S.useEl = S.voiceEngine === 'elevenlabs'; S.elKey = $('sElKey').value.trim(); S.elVoice = $('sElVoice').value.trim();
   S.bgBright = Number($('sBgB').value);
   S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value);
   S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
@@ -1389,7 +1450,7 @@ function looksComplex(t){
   return false;
 }
 function pickModel(text){
-  if (S.brain && S.brain !== 'auto') return S.brain;
+  if (S.brain && S.brain.startsWith('claude')) return S.brain;   // a Gemini choice means Claude is only the backup: use Auto
   return looksComplex(text) ? SONNET : HAIKU;
 }
 // does a tool result look like something went wrong?
@@ -1423,6 +1484,153 @@ async function attempt(model, system){
   return { reply: 'That took too many steps.', failed: true, log };
 }
 
+/* =====================================================================
+   GEMINI BRAIN
+   Requests go to the Atlas helper on this PC, which adds the Gemini key
+   (the key is never in this web app) and passes them to Google.
+   Auto: Flash-Lite for simple requests, Flash for complex ones,
+   and if Flash-Lite struggles the request is retried on Flash.
+   ===================================================================== */
+const G_LITE = 'gemini-3.5-flash-lite', G_FLASH = 'gemini-3.8-flash';
+let gHistory = [];      // the conversation so far, in Gemini's format
+let gMode = 3;          // 3: Google Search + tools (+combo setting), 2: Search + tools, 1: tools only (lowered automatically if Google rejects it)
+let gThinkOk = true;    // ask for quick thinking (dropped automatically if a model rejects it)
+
+// Gemini wants the same tool list, written slightly differently
+function gSchema(x){
+  if (Array.isArray(x)) return x.map(gSchema);
+  if (!x || typeof x !== 'object') return x;
+  const o = {};
+  for (const [k, v] of Object.entries(x)){
+    if (k === 'type' && typeof v === 'string') o.type = v.toUpperCase();
+    else if (k === 'properties'){ o.properties = {}; for (const [pk, pv] of Object.entries(v)) o.properties[pk] = gSchema(pv); }
+    else o[k] = gSchema(v);
+  }
+  return o;
+}
+function gFunctions(){
+  return TOOLS.map(t => {
+    const f = { name: t.name, description: t.description };
+    const sc = t.input_schema;
+    if (sc && sc.properties && Object.keys(sc.properties).length) f.parameters = gSchema(sc);
+    return f;
+  });
+}
+class GeminiError extends Error { constructor(msg, status){ super(msg); this.status = status; } }
+
+async function callGemini(model, system){
+  const fns = gFunctions();
+  for (;;){
+    const req = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: gHistory,
+      generationConfig: { maxOutputTokens: 2048 }
+    };
+    if (gThinkOk) req.generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+    if (gMode >= 2) req.tools = [{ googleSearch: {} }, { functionDeclarations: fns }];
+    else req.tools = [{ functionDeclarations: fns }];
+    if (gMode === 3) req.toolConfig = { includeServerSideToolInvocations: true };
+
+    const d = await helper('/gemini', { model, json: JSON.stringify(req) }, 95000);   // throws 'NO_KEY' if no key yet
+    if (!d) throw new GeminiError('HELPER_OFF', 0);
+    let body = {}; try { body = JSON.parse(d.raw || '{}'); } catch (e) {}
+    if (d.status === 200) return body;
+    const msg = (body.error && body.error.message) || ('error ' + d.status);
+    if (d.status === 400){
+      if (gThinkOk && /think/i.test(msg)){ gThinkOk = false; continue; }
+      if (gMode > 1){ gMode--; console.info('[atlas] Gemini rejected a setting, trying simpler request (mode ' + gMode + '):', msg); continue; }
+    }
+    throw new GeminiError(msg, d.status);
+  }
+}
+
+async function gAttempt(model, system){
+  const log = []; let failed = false;
+  for (let step = 0; step < 10; step++){
+    const data = await callGemini(model, system);
+    const cand = data.candidates && data.candidates[0];
+    if (!cand || !cand.content || !cand.content.parts){
+      const why = (cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || 'empty reply';
+      return { reply: why === 'MAX_TOKENS' ? 'That answer ran too long. Ask me for a shorter version.' : 'I came up empty on that one.', failed: true, log };
+    }
+    gHistory.push(cand.content);                      // kept exactly as sent (Gemini needs its own notes back)
+    const calls = cand.content.parts.filter(p => p.functionCall);
+    if (calls.length){
+      const parts = [];
+      for (const c of calls){
+        const fc = c.functionCall;
+        const out = String(await runTool(fc.name, fc.args || {}));
+        if (!/^get_(recent_emails|calendar_events)$/.test(fc.name) && looksFailed(out.slice(0, 160))) failed = true;
+        log.push(`${fc.name} ${JSON.stringify(fc.args || {})} -> ${out.slice(0, 200)}`);
+        const fr = { name: fc.name, response: { result: out } };
+        if (fc.id) fr.id = fc.id;
+        parts.push({ functionResponse: fr });
+      }
+      gHistory.push({ role: 'user', parts });
+      continue;
+    }
+    const reply = cand.content.parts.filter(p => p.text && !p.thought).map(p => p.text).join(' ')
+      .replace(/[*#`]+/g, '').replace(/\s+/g, ' ').trim();
+    return { reply: reply || 'Done.', failed, log };
+  }
+  return { reply: 'That took too many steps.', failed: true, log };
+}
+
+async function askGemini(userText){
+  gHistory.push({ role: 'user', parts: [{ text: userText }] });
+  // keep it short, and always start on a plain message from him
+  const isUserText = c => c.role === 'user' && c.parts && c.parts.some(p => typeof p.text === 'string');
+  while (gHistory.length > 16 || (gHistory.length && !isUserText(gHistory[0]))) gHistory.shift();
+  const startLen = gHistory.length;
+  const system = personality();
+  const auto = !S.brain || S.brain === 'gemini-auto';
+  const model = auto ? (looksComplex(userText) ? G_FLASH : G_LITE) : S.brain;
+  const canUpgrade = auto && model === G_LITE;
+  try {
+    let res;
+    try { res = await gAttempt(model, system); }
+    catch (e) {
+      if (!canUpgrade || !e.status || e.status === 401 || e.status === 403 || e.status === 429) throw e;
+      res = { reply: '', failed: true, log: [] };
+    }
+    if (res.failed && canUpgrade){
+      console.info('[atlas] Flash-Lite had trouble, retrying on Flash', res.log);
+      setStatus('Thinking harder…');
+      gHistory.splice(startLen);
+      const note = res.log.length
+        ? '\n\nA quicker model already tried this request. These steps ALREADY HAPPENED, so do not repeat the ones that worked; fix or work around the ones that failed:\n- ' + res.log.join('\n- ')
+        : '';
+      res = await gAttempt(G_FLASH, system + note);
+    }
+    return res.reply;
+  } catch (e) {
+    gHistory.splice(startLen - 1);   // forget the failed turn
+    throw e;
+  }
+}
+
+// Which brain answers: Gemini (default), with Claude as a backup if you have a Claude key.
+async function askBrain(text){
+  if (!String(S.brain || '').startsWith('gemini')) return askClaude(text);
+  try {
+    const r = await askGemini(text);
+    setStatus(listenLabel());
+    return r;
+  } catch (e) {
+    setStatus(listenLabel());
+    const why = e.message === 'NO_KEY' ? 'nokey' : e.message === 'HELPER_OFF' ? 'helper' : e.status === 429 ? 'quota' : 'other';
+    console.warn('[atlas] Gemini error', e.status, e.message);
+    if (S.claudeKey && why !== 'other'){ console.info('[atlas] using Claude as a backup'); return askClaude(text); }
+    if (why === 'nokey') return "I don't have a Gemini key yet. Paste it into the gemini key text file in your Assistant folder.";
+    if (why === 'helper') return "My brain runs through the Atlas helper, and it isn't running. Start it and ask again.";
+    if (why === 'quota') return 'Gemini says we hit the usage limit. Give it a minute and try again.';
+    if (e.status === 400) return 'Gemini rejected that request: ' + e.message.slice(0, 120);
+    if (e.status === 401 || e.status === 403) return 'Gemini rejected the API key. Check the key in your gemini key file.';
+    if (e.status) return 'Gemini returned error ' + e.status + '.';
+    throw e;
+  }
+}
+
 async function askClaude(userText){
   if (!S.claudeKey){ return "I don't have a Claude API key yet. Add one in the gear settings."; }
   history.push({ role: 'user', content: userText });
@@ -1433,7 +1641,7 @@ async function askClaude(userText){
   history = stripThinking(history.slice(0, startLen - 1)).concat(history.slice(startLen - 1));
   const system = personality();   // same instructions for every step of this question
   const model = pickModel(userText);
-  const canUpgrade = (!S.brain || S.brain === 'auto') && model === HAIKU;
+  const canUpgrade = !String(S.brain || '').startsWith('claude') && model === HAIKU;
   try {
     let res;
     try { res = await attempt(model, system); }
@@ -1835,8 +2043,8 @@ async function handleRequest(text){
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
   let reply = quickPlayer(text) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
-  try { if (!reply) reply = await askClaude(text); }
-  catch (e) { reply = "I can't reach the Claude API right now. Check your internet."; }
+  try { if (!reply) reply = await askBrain(text); }
+  catch (e) { console.warn('[atlas] brain error', e); reply = "I can't reach my brain right now. Check your internet."; }
   setStatus(listenLabel());
   // after the reply, keep listening for a follow-up. Not after starting music, though:
   // the mic would hear the song's lyrics and treat them as requests.
