@@ -1509,12 +1509,14 @@ async function quickMusic(text){
 function ytUrl(q){ return q ? 'https://music.youtube.com/search?q=' + encodeURIComponent(q) : 'https://music.youtube.com/'; }
 // Opens / plays in your installed YouTube Music app window through the Atlas helper (no new windows).
 // kind: song / album / playlist / artist / any. With no query it just opens the app.
+let ytPlayedQuietly = false;   // set when YouTube Music started playing during this request
 async function youtubeMusic({ query, kind }){
   const q = String(query || '').trim();
   let d = null, err = null;
   setStatus(q ? 'Finding it on YouTube Music…' : 'Opening YouTube Music…');
   try { d = await helper(q ? '/yt-play' : '/yt-open', { query: q, kind: kind || 'any' }, 45000); }
   catch (e) { err = e; }
+  if (d && q) ytPlayedQuietly = true;            // started a song in YouTube Music: no need to announce it
   if (d) return q ? `Playing ${d.playing} on YouTube Music.` : 'YouTube Music is open.';
   // helper not running (or the page changed): fall back to opening the search page
   window.open(ytUrl(q), '_blank');
@@ -2381,6 +2383,7 @@ async function handleRequest(text){
   text = fixSpeech(text.trim());
   if (!text) return;
   dbg('request: ' + text);
+  ytPlayedQuietly = false;
   if (/^(please )?(switch|go|change|turn)( on| over)?( to| into)? (the )?live( audio)?( mode)?( on)?\.?$|^(start|enter|begin) (the )?live( audio)?( mode)?\.?$|^live mode( on)?\.?$/i.test(text.trim())){
     startLive(); return;
   }
@@ -2393,6 +2396,13 @@ async function handleRequest(text){
   // after the reply, keep listening for a follow-up. Not after starting music, though:
   // the mic would hear the song's lyrics and treat them as requests.
   followUpNext = !/^(playing|now playing|skipped|resum|shuffle on|repeating|queued)/i.test(String(reply).trim());
+  // Plain "play X" on YouTube Music: just play it, no announcement (Discord requests still get announced)
+  if (ytPlayedQuietly && !/discord/i.test(text) && /^(please |can you |could you )?(play|put on|shuffle|queue|throw on|bump)\b/i.test(text.trim())){
+    followUpNext = false;
+    showWords(String(reply), true);
+    clearTimeout(hideTimer); hideTimer = setTimeout(() => bubble.classList.remove('show'), 4000);
+    return;
+  }
   speak(reply);
 }
 
