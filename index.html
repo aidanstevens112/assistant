@@ -1054,7 +1054,7 @@ PERSONALITY (set by him with sliders; follow these exactly)
 TOOLS
 You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
 Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
-When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
+When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can send texts with send_text using his exact words (preview first unless he says no preview). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
 
@@ -1148,13 +1148,16 @@ function confirmAction(what, spokenAsk){
     P('confirmYes').onclick = () => finish(true);
     P('confirmNo').onclick = () => finish(false);
     pendingConfirm = finish;
+    const keys = e => { if (!card.classList.contains('show')) return document.removeEventListener('keydown', keys);
+      if (e.key === 'Enter'){ e.preventDefault(); finish(true); } else if (e.key === 'Escape'){ e.preventDefault(); finish(false); } };
+    document.addEventListener('keydown', keys);
     if (!live.on){ speak(spokenAsk || 'Should I go ahead? Yes or no.'); }
   });
 }
 function yesNo(t){
   const r = normalize(t);
-  if (/^(yes|yeah|yep|yup|sure|do it|go ahead|allow|approve|confirm|ok|okay|affirmative|please do|yes please)\b/.test(r)) return true;
-  if (/^(no|nope|nah|don't|do not|deny|cancel|stop|negative|never mind|nevermind)\b/.test(r)) return false;
+  if (/^(yes|yeah|yea|ya|yah|yep|yup|sure|do it|go ahead|send|send it|allow|approve|confirm|correct|ok|okay|affirmative|please do|yes please|absolutely|definitely)\b/.test(r)) return true;
+  if (/^(no|nope|nah|don't|do not|deny|cancel|stop|negative|never mind|nevermind|don't send|wait)\b/.test(r)) return false;
   return null;
 }
 const DENIED = 'He denied this action, so it was NOT done. Do not try it another way.';
@@ -1290,8 +1293,10 @@ TOOLS.push({ name: 'fix_formula', description: 'Check the Excel formula or SQL q
 TOOLS.push({ name: 'find_contact', description: 'Look someone up in his contacts by name or nickname (gets their email and phone).', input_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } });
 TOOLS.push({ name: 'add_contact', description: 'Add a contact or add details (phone, email, nickname, role like "boss") to an existing one.', input_schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, email: { type: 'string' }, nickname: { type: 'string' }, role: { type: 'string' } }, required: ['name'] } });
 TOOLS.push({ name: 'delete_contact', description: 'Delete a contact (asks him first). Use the exact full name.', input_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } });
-TOOLS.push({ name: 'send_email', description: 'Send an email from his personal Gmail. "to" can be a contact name or an email address. Write the subject and body yourself from what he asked, in his voice, short and natural; no signature (one is added). He sees the full email on screen and must say yes before it is sent.',
+TOOLS.push({ name: 'send_email', description: 'Send an email from his personal Gmail. "to" can be a contact name or an email address. Write the subject and body yourself from what he asked, in his voice, short and natural. Do NOT write a sign-off or signature; his full signature is added automatically. He sees the full email on screen and must say yes before it is sent.',
   input_schema: { type: 'object', properties: { to: { type: 'string' }, subject: { type: 'string' }, body: { type: 'string' } }, required: ['to', 'subject', 'body'] } });
+TOOLS.push({ name: 'send_text', description: 'Send an iMessage/SMS text from his iPhone through Phone Link. "to" is a contact name or a phone number. "message" must be EXACTLY the words he said to send, word for word: do not rewrite, shorten, fix, or add anything, and there is no length limit. Set sign=true ONLY if he asks you to sign it as Atlas (adds "- Atlas" at the end). Set noPreview=true ONLY if he says "no preview" (then it sends right away); otherwise he sees the text and says yes first. One person per text; no group chats.',
+  input_schema: { type: 'object', properties: { to: { type: 'string' }, message: { type: 'string' }, sign: { type: 'boolean' }, noPreview: { type: 'boolean' } }, required: ['to', 'message'] } });
 TOOLS.push({ name: 'find_speakers', description: 'List the Google speakers, Nest Hubs and Google TVs on his Wi-Fi by name.', input_schema: { type: 'object', properties: {} } });
 // set_timer now rings from the helper; it takes seconds as well as minutes
 for (const t of TOOLS) if (t.name === 'set_timer'){
@@ -1327,6 +1332,13 @@ function alarmDate(time, day){
   else if (d <= now) d.setDate(d.getDate() + 1);          // "7:30" already passed today -> tomorrow
   return d;
 }
+
+// Added to the end of every email Atlas sends
+const EMAIL_SIGNATURE = `Best regards,
+Aidan M. Stevens
+Bachelor of Business Administration in Accounting
+Master of Science in Management Information Systems '28
+PPA Group 36 | Mays Business School | Texas A&M University`;
 
 async function resolveRecipient(to){
   to = String(to || '').trim();
@@ -1426,8 +1438,9 @@ async function homeTool(name, input){
     case 'send_email': {
       const who = await resolveRecipient(input.to);
       if (who.error) return who.error;
-      let body = String(input.body || '').trim();
-      if (!/aidan\s*$/i.test(body)) body += '\n\n– Aidan';
+      let body = String(input.body || '').trim()
+        .replace(/\n*\s*(best( regards)?|thanks|thank you|regards|sincerely|cheers)?,?\s*\n*\s*[\u2013-]?\s*aidan(\s+m\.?)?(\s+stevens)?\s*$/i, '').trim();   // drop any sign-off the AI wrote
+      body += '\n\n' + EMAIL_SIGNATURE;
       const subject = String(input.subject || '').trim() || '(no subject)';
       const ok = await confirmAction(`SEND EMAIL\nTo: ${who.name !== who.email ? who.name + ' <' + who.email + '>' : who.email}\nSubject: ${subject}\n\n${body}`,
         `Here's the email to ${who.name.split(' ')[0]}. Send it? Yes or no.`);
@@ -1436,6 +1449,44 @@ async function homeTool(name, input){
       const d = await h('/email-send', { to: who.email, subject, body }, 40000);
       if (d.ok === false) return d.error === 'NO_EMAIL_SETUP' ? "Email sending isn't set up yet. Finish the Google script steps first." : 'It did not send: ' + d.error;
       return 'Sent to ' + who.name + '.';
+    }
+    case 'send_text': {
+      let msg = String(input.message || '');
+      if (!msg.trim()) return 'There was nothing to send.';
+      if (input.sign) msg = msg.replace(/\s+$/, '') + '\n- Atlas';
+      const to = String(input.to || '').trim();
+      const digits = s => String(s || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+      let who = null;
+      if (/^[\d\s()+.-]{7,}$/.test(to)) who = { name: to, number: digits(to) };
+      else {
+        setStatus('Finding ' + to + ' in Phone Link…');
+        const f = await h('/text-find', { name: to }, 30000);
+        if (f.ok === false) return 'Phone Link problem: ' + f.error;
+        let m = (f.matches || []).filter(x => x.number && digits(x.number).length >= 7);
+        const exact = m.filter(x => x.name.toLowerCase() === to.toLowerCase());
+        if (exact.length) m = exact;
+        if (!m.length){
+          const c = await h('/contacts', { action: 'find', name: to });
+          const wp = (c.matches || []).filter(x => x.phones && x.phones.length);
+          if (wp.length === 1) who = { name: wp[0].name, number: digits(wp[0].phones[0]) };
+          else if (wp.length > 1) return `Which ${to}: ${wp.slice(0, 4).map(x => x.name).join(', ')}? Ask him, then use the full name.`;
+          else return `I couldn't find ${to} in Phone Link or your contacts. Ask him for the number.`;
+        } else {
+          const names = [...new Set(m.map(x => x.name))];
+          if (names.length > 1) return `Which one: ${names.slice(0, 4).join(', ')}? Ask him, then use the full name.`;
+          who = { name: m[0].name, number: digits(m[0].number) };
+          if (m.length > 1) who.note = ` (${m[0].number.replace(/\s*\(.*\)$/, '')})`;
+        }
+      }
+      if (!input.noPreview){
+        const ok = await confirmAction(`SEND TEXT\nTo: ${who.name}${who.name !== who.number ? ' (' + who.number + ')' : ''}\n\n${msg}`,
+          `Here's the text to ${who.name.split(' ')[0]}. Send it? Yes or no.`);
+        if (!ok) return 'He said no, so the text was NOT sent.';
+      }
+      setStatus('Texting ' + who.name + '…');
+      const d = await h('/text-send', { to: who.name, number: who.number, message: msg }, 60000);
+      if (d.ok === false) return 'It did not send: ' + d.error;
+      return 'Texted ' + who.name + (who.note || '') + '.';
     }
     case 'find_speakers': {
       setStatus('Looking for speakers…');
@@ -2570,6 +2621,7 @@ function quickPlayer(text){
 async function handleRequest(text){
   text = fixSpeech(text.trim());
   if (!text) return;
+  text = fixSpokenEmails(text);
   dbg('request: ' + text);
   ytPlayedQuietly = false;
   {
@@ -2646,6 +2698,16 @@ function listenLabel(){
 
 function normalize(t){ return t.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim(); }
 
+// Speech-to-text mangles email addresses: "a i d a n 112 at gmail dot com" -> "aidan112@gmail.com"
+function fixSpokenEmails(t){
+  let s = String(t);
+  s = s.replace(/\s+at\s+(gmail|yahoo|outlook|hotmail|icloud|tamu|aol|live|me)\s*(?:dot|\.)\s*(com|edu|net|org)\b/gi, '@$1.$2');
+  s = s.replace(/\s*@\s*/g, '@').replace(/@([a-z0-9-]+)\s*(?:dot|\.)\s*(com|edu|net|org)\b/gi, '@$1.$2');
+  // join spelled-out letters/digits right before an @  ("a i d a n s t e v e n s 112@" -> "aidanstevens112@")
+  s = s.replace(/((?:\b[a-z0-9]\b\s+){2,}[a-z0-9]+|(?:[a-z0-9'.]+\s+)?[a-z0-9.]*\d+)@/gi, (m0, local) => local.replace(/['\s]/g, '').toLowerCase() + '@');
+  return s;
+}
+
 function onHeard(transcript){
   const t = normalize(transcript), w = normalize(wakeName());
   if (pendingConfirm){                               // waiting for "yes" or "no" about an action
@@ -2672,7 +2734,10 @@ function onHeard(transcript){
   const i = t.indexOf(w);
   if (i === -1) return;
   const after = t.slice(i + w.length).trim();
-  if (after.length > 1){ handleRequest(after); }
+  // use his original words after the name (keeps "@" and "." so email addresses survive)
+  const m = transcript.match(new RegExp('\\b' + w.split(' ').join('\\W+') + '\\b[\\s,.!?:;-]*(.*)$', 'i'));
+  const afterRaw = m ? m[1].trim() : after;
+  if (after.length > 1){ handleRequest(afterRaw || after); }
   else {
     // just the name: wait a few seconds for the question
     awaitingCommand = true; setStatus('Listening…'); energy = 1;
@@ -2738,6 +2803,7 @@ document.addEventListener('visibilitychange', () => {
 function pauseListening(){ paused = true; pausedSince = Date.now(); if (rec && recOn){ try { rec.abort(); } catch(e){} } }
 function resumeListening(){
   paused = false;
+  if (pendingConfirm) setTimeout(() => { beep(880, 140); setStatus('Say yes or no'); }, 350);   // "your turn": answer now
   if (rec && S.listen && !recOn) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 400);
   if (followUpNext){ followUpNext = false; setTimeout(startFollowUp, 450); }   // he just got an answer: listen for a follow-up
 }
