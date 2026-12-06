@@ -353,7 +353,7 @@
       <div class="hint" style="margin-top:12px">Tip: you can also just say "set humor to 70%".</div>
       </section>
       <section class="sect" data-tab="listen" hidden>
-        <div class="sectHint">Wake word and hands-free listening. Alt+Space also wakes Atlas from anywhere.</div>
+        <div class="sectHint">Wake word and hands-free listening. From anywhere: Alt+1 brings Atlas up and listens, Alt+2 listens (like saying "Atlas").</div>
       <label style="display:flex;gap:8px;align-items:center">
         <input id="sListen" type="checkbox"> Listen for wake word (hands-free)
       </label>
@@ -1052,9 +1052,9 @@ PERSONALITY (set by him with sliders; follow these exactly)
 - At every level: never say anything false, say plainly when you're unsure, don't flatter him or hype him up, never be cruel.
 
 TOOLS
-You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers, get the weather (home city ${S.homeCity}), search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
+You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
 Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
-When summarizing emails or events, give the gist in a sentence or two (who/what/when). You cannot send emails or change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
+When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
 
@@ -1275,6 +1275,178 @@ async function pcTool(name, input){
   return null;
 }
 
+
+/* =====================================================================
+   NEW (Dec 2026, part 2): contacts, email, timers & alarms, scratchpad,
+   formula/SQL doctor, weather by location, finding Google speakers.
+   ===================================================================== */
+TOOLS.push({ name: 'set_alarm', description: 'Set an alarm for a clock time ("wake me up at 7:30", "alarm for 3 pm tomorrow"). Rings from his PC even if Atlas is in the background.',
+  input_schema: { type: 'object', properties: { time: { type: 'string', description: 'Clock time like "7:30 AM" or "15:00"' }, day: { type: 'string', description: '"today", "tomorrow", a weekday, or YYYY-MM-DD. Omit = next time that clock time comes.' }, label: { type: 'string' } }, required: ['time'] } });
+TOOLS.push({ name: 'list_timers', description: 'List his running timers and alarms.', input_schema: { type: 'object', properties: {} } });
+TOOLS.push({ name: 'cancel_timer', description: 'Cancel a timer or alarm by its label words, or all of them if no label is given.', input_schema: { type: 'object', properties: { label: { type: 'string' } } } });
+TOOLS.push({ name: 'jot_note', description: 'Add a quick timestamped note to his scratchpad ("jot down...", "note that..."). For lasting facts about him use save_memory instead.', input_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } });
+TOOLS.push({ name: 'read_notes', description: 'Read the latest notes from his scratchpad.', input_schema: { type: 'object', properties: { count: { type: 'integer' } } } });
+TOOLS.push({ name: 'fix_formula', description: 'Check the Excel formula or SQL query he copied (his clipboard), fix syntax errors, #N/A risks, type mismatches or join duplication, and put the corrected version back on his clipboard. Use for "fix my copied formula", "check my query".', input_schema: { type: 'object', properties: {} } });
+TOOLS.push({ name: 'find_contact', description: 'Look someone up in his contacts by name or nickname (gets their email and phone).', input_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } });
+TOOLS.push({ name: 'add_contact', description: 'Add a contact or add details (phone, email, nickname, role like "boss") to an existing one.', input_schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, email: { type: 'string' }, nickname: { type: 'string' }, role: { type: 'string' } }, required: ['name'] } });
+TOOLS.push({ name: 'delete_contact', description: 'Delete a contact (asks him first). Use the exact full name.', input_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } });
+TOOLS.push({ name: 'send_email', description: 'Send an email from his personal Gmail. "to" can be a contact name or an email address. Write the subject and body yourself from what he asked, in his voice, short and natural; no signature (one is added). He sees the full email on screen and must say yes before it is sent.',
+  input_schema: { type: 'object', properties: { to: { type: 'string' }, subject: { type: 'string' }, body: { type: 'string' } }, required: ['to', 'subject', 'body'] } });
+TOOLS.push({ name: 'find_speakers', description: 'List the Google speakers, Nest Hubs and Google TVs on his Wi-Fi by name.', input_schema: { type: 'object', properties: {} } });
+// set_timer now rings from the helper; it takes seconds as well as minutes
+for (const t of TOOLS) if (t.name === 'set_timer'){
+  t.description = 'Set a countdown timer that rings out loud from his PC (even if Atlas is in the background).';
+  t.input_schema = { type: 'object', properties: { minutes: { type: 'number' }, seconds: { type: 'number' }, label: { type: 'string', description: 'What it is for' } } };
+}
+for (const t of TOOLS) if (t.name === 'get_weather'){
+  t.description = 'Live weather. With no location it uses where he is right now (Windows location; falls back to College Station). For "what\'s the weather" or a weather briefing, answer ONLY with temperature, rain chance, wind, and what to wear. No sports, email or calendar unless he asks.';
+}
+
+let timerRinging = false, ringTimer = null;
+function timerEvent(data){
+  const [kind, ...rest] = String(data || '').split('|'); const label = rest.join('|');
+  timerRinging = true; clearTimeout(ringTimer); ringTimer = setTimeout(() => { timerRinging = false; }, 25000);
+  showWords((kind === 'alarm' ? 'Alarm: ' : 'Timer done: ') + (label || '') + '. Say "Atlas, stop" or press Alt+2 to silence it.', true);
+  setStatus(kind === 'alarm' ? 'Alarm' : 'Timer done');
+}
+async function stopRinging(){ timerRinging = false; try { await helper('/timer', { action: 'stop' }, 3000); } catch (e) {} }
+
+function alarmDate(time, day){
+  const m = String(time || '').trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?$/);
+  if (!m) return null;
+  let h = Number(m[1]), min = Number(m[2] || 0);
+  const ap = (m[3] || '').replace(/\./g, '');
+  if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+  if (h > 23 || min > 59) return null;
+  const now = new Date(); let d = new Date(now); d.setHours(h, min, 0, 0);
+  const dy = String(day || '').trim().toLowerCase();
+  const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  if (dy === 'tomorrow') d.setDate(d.getDate() + 1);
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(dy)){ const [y, mo, da] = dy.split('-').map(Number); d = new Date(y, mo - 1, da, h, min); }
+  else if (days.includes(dy)){ let add = (days.indexOf(dy) - now.getDay() + 7) % 7; if (add === 0 && d <= now) add = 7; d.setDate(d.getDate() + add); }
+  else if (d <= now) d.setDate(d.getDate() + 1);          // "7:30" already passed today -> tomorrow
+  return d;
+}
+
+async function resolveRecipient(to){
+  to = String(to || '').trim();
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { email: to, name: to };
+  const d = await helper('/contacts', { action: 'find', name: to }, 6000);
+  const withEmail = (d.matches || []).filter(c => c.emails && c.emails.length);
+  if (!(d.matches || []).length) return { error: `There's no contact called ${to}. Give me their email address, or ask me to add them.` };
+  if (!withEmail.length) return { error: `${d.matches[0].name} has no email address saved.` };
+  if (withEmail.length > 1) return { error: `Which ${to} do you mean: ${withEmail.slice(0, 4).map(c => c.name).join(', ')}? Ask him, then use the full name.` };
+  return { email: withEmail[0].emails[0], name: withEmail[0].name };
+}
+
+async function geminiJSON(model, system, user){
+  const req = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
+    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 2048 } };
+  const d = await helper('/gemini', { model, json: JSON.stringify(req) }, 60000);
+  if (!d) throw new Error("the Atlas helper isn't running");
+  if (d.status !== 200) throw new Error('Gemini error ' + d.status);
+  const b = JSON.parse(d.raw);
+  const txt = b.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+  return JSON.parse(txt);
+}
+
+async function fixFormula(){
+  const c = await helper('/clipboard', { action: 'get' }, 6000);
+  const src = (c && c.text || '').trim();
+  if (!src) return "Your clipboard is empty. Copy the formula or query first.";
+  if (src.length > 6000) return "That's too long for me to check in one go. Copy just the formula or query.";
+  setStatus('Checking your formula…');
+  const r = await geminiJSON(G_FLASH,
+    'You fix Excel formulas (Microsoft 365: dynamic arrays, XLOOKUP, LET, FILTER, IFS are available) and SQL (detect Microsoft Access SQL vs SQL Server from the syntax). ' +
+    'Check: syntax errors, unbalanced parentheses or quotes, wrong argument order, #N/A risks (lookups with no not-found handling), #VALUE!/type mismatches (numbers stored as text, dates as text), absolute vs relative references that will break when filled down, ' +
+    'and for SQL: join conditions that duplicate rows, missing GROUP BY columns, ambiguous columns, Access-specific syntax (brackets, # dates, IIf, Nz, parentheses around multiple JOINs). ' +
+    'Keep his cell references, sheet names, table and column names exactly. Change only what is needed. If it is already correct, return it unchanged. ' +
+    'Return JSON: {"kind":"excel"|"access_sql"|"sql_server"|"other","changed":true|false,"fixed":"the full corrected formula or query","spoken":"1-2 short sentences for speaking aloud: what was wrong and what you changed (no code read aloud)"}',
+    src);
+  if (!r || !r.fixed) return "I couldn't work out a fix for that one.";
+  if (r.changed) await helper('/clipboard', { action: 'set', text: r.fixed }, 6000);
+  return (r.spoken || (r.changed ? 'Fixed it.' : 'It looks right to me.')) + (r.changed ? ' The corrected version is on your clipboard, ready to paste.' : ' I left your clipboard as is.');
+}
+
+async function homeTool(name, input){
+  const h = async (path, body, ms) => { const d = await helper(path, body, ms || 20000); if (!d) throw new Error("the Atlas helper isn't running on this PC"); return d; };
+  switch (name){
+    case 'set_timer': {
+      const secs = Math.round(Number(input.minutes || 0) * 60 + Number(input.seconds || 0));
+      if (!(secs > 0) || secs > 24 * 3600) return 'Invalid timer length.';
+      const label = (input.label || '').trim();
+      const nice = secs >= 60 ? `${Math.round(secs / 60 * 10) / 10} minute` : `${secs} second`;
+      let d = null;
+      try { d = await helper('/timer', { action: 'add', kind: 'timer', seconds: secs, label: label || nice + ' timer', voice: S.gVoice || 'Iapetus',
+        say: label ? `Your ${label} timer is done.` : `Your ${nice} timer is done.` }, 45000); } catch (e) { d = null; }
+      if (!d || d.ok === false) return setTimer({ minutes: secs / 60, label: label || 'Timer' });   // helper not ready: the old in-page timer
+      return `Timer set for ${nice}s${label ? ' (' + label + ')' : ''}. It will ring at ${d.due}, even if Atlas is in the background.`;
+    }
+    case 'set_alarm': {
+      const when = alarmDate(input.time, input.day);
+      if (!when) return "I couldn't understand that time. Use something like 7:30 AM.";
+      const label = (input.label || '').trim();
+      const clock = when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const d = await h('/timer', { action: 'add', kind: 'alarm', at: when.toISOString(), label: label || 'Alarm ' + clock, voice: S.gVoice || 'Iapetus',
+        say: `Good ${when.getHours() < 12 ? 'morning' : when.getHours() < 17 ? 'afternoon' : 'evening'}. It's ${clock}.${label ? ' Time for ' + label + '.' : ''}` }, 45000);
+      if (d.ok === false) return d.error === 'RESTART_HELPER' ? 'Alarms need the Atlas helper restarted once. Close its window and start it again.' : d.error;
+      return `Alarm set for ${when.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}${label ? ' (' + label + ')' : ''}.`;
+    }
+    case 'list_timers': {
+      const d = await h('/timer', { action: 'list' });
+      if (d.ok === false) return 'Timers need the Atlas helper restarted once.';
+      if (!d.items || !d.items.length) return 'No timers or alarms are set.';
+      return d.items.map(i => `${i.kind} "${i.label}" at ${i.due}` + (i.kind === 'timer' ? ` (${Math.max(0, Math.round(i.secondsLeft / 60))} min left)` : '')).join('\n');
+    }
+    case 'cancel_timer': {
+      const d = await h('/timer', { action: 'cancel', label: input.label || '' });
+      return d.cancelled ? `Cancelled ${d.cancelled}.` : 'Nothing matched.';
+    }
+    case 'jot_note': { await h('/notes', { action: 'add', text: input.text }); return 'Noted.'; }
+    case 'read_notes': {
+      const d = await h('/notes', { action: 'read', count: input.count || 5 });
+      return d.notes && d.notes.length ? 'Latest notes:\n' + d.notes.join('\n') : 'Your scratchpad is empty.';
+    }
+    case 'fix_formula': return await fixFormula();
+    case 'find_contact': {
+      const d = await h('/contacts', { action: 'find', name: input.name });
+      if (!d.matches || !d.matches.length) return 'No contact matched ' + input.name + '.';
+      return d.matches.map(c => `${c.name}${c.nickname ? ' ("' + c.nickname + '")' : ''}${c.role ? ', ' + c.role : ''}: phone ${(c.phones || []).join(', ') || 'none'}; email ${(c.emails || []).join(', ') || 'none'}`).join('\n');
+    }
+    case 'add_contact': {
+      const d = await h('/contacts', { action: 'add', name: input.name, phone: input.phone || '', email: input.email || '', nickname: input.nickname || '', role: input.role || '' });
+      return 'Saved ' + d.contact.name + '.';
+    }
+    case 'delete_contact': {
+      const ok = await confirmAction('Delete the contact "' + input.name + '"', `Delete ${input.name} from your contacts? Yes or no.`);
+      if (!ok) return DENIED;
+      const d = await h('/contacts', { action: 'delete', name: input.name });
+      return 'Deleted ' + (d.deleted || []).join(', ') + '.';
+    }
+    case 'send_email': {
+      const who = await resolveRecipient(input.to);
+      if (who.error) return who.error;
+      let body = String(input.body || '').trim();
+      if (!/aidan\s*$/i.test(body)) body += '\n\n– Aidan';
+      const subject = String(input.subject || '').trim() || '(no subject)';
+      const ok = await confirmAction(`SEND EMAIL\nTo: ${who.name !== who.email ? who.name + ' <' + who.email + '>' : who.email}\nSubject: ${subject}\n\n${body}`,
+        `Here's the email to ${who.name.split(' ')[0]}. Send it? Yes or no.`);
+      if (!ok) return 'He said no, so the email was NOT sent.';
+      setStatus('Sending email…');
+      const d = await h('/email-send', { to: who.email, subject, body }, 40000);
+      if (d.ok === false) return d.error === 'NO_EMAIL_SETUP' ? "Email sending isn't set up yet. Finish the Google script steps first." : 'It did not send: ' + d.error;
+      return 'Sent to ' + who.name + '.';
+    }
+    case 'find_speakers': {
+      setStatus('Looking for speakers…');
+      const d = await h('/cast-discover', {}, 15000);
+      if (!d.devices || !d.devices.length) return "I didn't find any Google speakers or TVs on this Wi-Fi.";
+      return 'Found: ' + d.devices.map(x => x.name + (x.model ? ' (' + x.model + ')' : '')).join(', ') + '.';
+    }
+  }
+  return null;
+}
+
 const WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 5 };
 let webSearchOk = true;   // turned off automatically if the API rejects it
 
@@ -1337,6 +1509,17 @@ function setTimer({ minutes, label }){
 
 const WMO = {0:'clear',1:'mostly clear',2:'partly cloudy',3:'overcast',45:'fog',48:'fog',51:'light drizzle',53:'drizzle',55:'heavy drizzle',61:'light rain',63:'rain',65:'heavy rain',71:'light snow',73:'snow',75:'heavy snow',80:'rain showers',81:'rain showers',82:'heavy showers',95:'thunderstorms',96:'thunderstorms with hail',99:'thunderstorms with hail'};
 async function getWeather({ location }){
+  if (!location){
+    // where is he right now? (Windows location through the helper; falls back to the home city)
+    let loc = null;
+    try { loc = await helper('/location', {}, 9000); } catch (e) {}
+    if (loc && loc.ok){
+      let place = 'your location';
+      try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${loc.lat}&longitude=${loc.lon}&localityLanguage=en`)).json();
+            place = [g.city || g.locality, g.principalSubdivisionCode ? g.principalSubdivisionCode.replace(/^US-/, '') : ''].filter(Boolean).join(', ') || place; } catch (e) {}
+      return weatherAt(loc.lat, loc.lon, place);
+    }
+  }
   const place = (location || S.homeCity || 'College Station, TX').trim();
   const name = place.split(',')[0].trim();
   const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=' + encodeURIComponent(name))).json();
@@ -1344,10 +1527,15 @@ async function getWeather({ location }){
   const region = (place.split(',')[1] || '').trim().toLowerCase();
   const hit = g.results.find(r => region && ((r.admin1 || '').toLowerCase().startsWith(region) || (r.country_code || '').toLowerCase() === region)) ||
               g.results.find(r => r.country_code === 'US') || g.results[0];
-  const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${hit.latitude}&longitude=${hit.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=3`)).json();
+  return weatherAt(hit.latitude, hit.longitude, `${hit.name}, ${hit.admin1 || hit.country}`);
+}
+async function weatherAt(lat, lon, placeName){
+  const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=3&forecast_hours=6`)).json();
   const c = w.current, d = w.daily;
-  const days = d.time.map((t, i) => `${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : t}: ${WMO[d.weather_code[i]] || 'mixed'}, high ${Math.round(d.temperature_2m_max[i])}F, low ${Math.round(d.temperature_2m_min[i])}F, ${d.precipitation_probability_max[i]}% chance of rain`).join('; ');
-  return `${hit.name}, ${hit.admin1 || hit.country}: now ${Math.round(c.temperature_2m)}F (feels ${Math.round(c.apparent_temperature)}F), ${WMO[c.weather_code] || 'mixed'}, wind ${Math.round(c.wind_speed_10m)} mph. ${days}.`;
+  const nextRain = w.hourly && w.hourly.precipitation_probability ? Math.max(...w.hourly.precipitation_probability) : null;
+  const days = d.time.map((t, i) => `${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : t}: ${WMO[d.weather_code[i]] || 'mixed'}, high ${Math.round(d.temperature_2m_max[i])}F, low ${Math.round(d.temperature_2m_min[i])}F, ${d.precipitation_probability_max[i]}% chance of rain, wind up to ${Math.round(d.wind_speed_10m_max[i])} mph`).join('; ');
+  return `${placeName}: now ${Math.round(c.temperature_2m)}F (feels ${Math.round(c.apparent_temperature)}F), ${WMO[c.weather_code] || 'mixed'}, wind ${Math.round(c.wind_speed_10m)} mph gusting ${Math.round(c.wind_gusts_10m)}` +
+    (nextRain !== null ? `, ${nextRain}% chance of rain in the next few hours` : '') + `. ${days}. (Suggest what to wear for today's temperatures, rain and wind.)`;
 }
 
 /* ---- Google (read-only Calendar + Gmail) ---- */
@@ -1709,7 +1897,7 @@ async function runTool(name, input){
     if (name === 'open_website') return await openWebsite(input);
     if (name === 'open_app') return await openApp(input);
     if (name === 'move_window') return await moveWindow(input);
-    if (name === 'set_timer') return setTimer(input);
+    { const ht = await homeTool(name, input); if (ht !== null) return ht; }
     if (name === 'get_weather') return await getWeather(input);
     if (name === 'get_calendar_events') return await getCalendar(input);
     if (name === 'get_recent_emails') return await getEmails(input);
@@ -2384,6 +2572,28 @@ async function handleRequest(text){
   if (!text) return;
   dbg('request: ' + text);
   ytPlayedQuietly = false;
+  {
+    const q = text.trim().toLowerCase().replace(/[.!?]+$/, '');
+    let qm;
+    if ((timerRinging && /^(stop|stop it|ok|okay|dismiss|i'?m up|thanks|thank you|shut up|quiet)$/.test(q)) || /^(stop|turn off|cancel) (the )?(alarm|timer)( ringing)?$/.test(q)){
+      await stopRinging(); setStatus(listenLabel()); return;
+    }
+    if ((qm = q.match(/^(?:jot down|note down|jot|make a note(?: that)?|add to (?:my )?scratch ?pad|scratch ?pad) (.+)$/))){
+      setStatus('Thinking…'); let r = 'Noted.';
+      try { await homeTool('jot_note', { text: qm[1] }); } catch (e) { r = "Couldn't save that note: " + e.message; }
+      showWords(r, true); speak(r); return;
+    }
+    if (/^(read|what'?s on|show|check) (me )?(my )?(scratch ?pad|notes)$/.test(q)){
+      setStatus('Thinking…'); let r;
+      try { r = await homeTool('read_notes', { count: 5 }); } catch (e) { r = "Couldn't read your scratchpad: " + e.message; }
+      showWords(r, true); speak(r.replace(/^Latest notes:\n/, '').replace(/\[[^\]]+\] /g, '').replace(/\n/g, '. ')); return;
+    }
+    if (/^(fix|check|debug|clean up|correct) (my |the |this )?(copied )?(excel )?(formula|query|sql|sql query)( (i|that i) copied)?$/.test(q)){
+      setStatus('Thinking…'); let r;
+      try { r = await fixFormula(); } catch (e) { r = "I couldn't check it: " + e.message; }
+      showWords(r, true); speak(r); return;
+    }
+  }
   if (/^(please )?(switch|go|change|turn)( on| over)?( to| into)? (the )?live( audio)?( mode)?( on)?\.?$|^(start|enter|begin) (the )?live( audio)?( mode)?\.?$|^live mode( on)?\.?$/i.test(text.trim())){
     startLive(); return;
   }
@@ -2545,7 +2755,7 @@ document.addEventListener('keydown', e => {
 
 
 /* =====================================================================
-   WAKE SHORTCUT: Alt+Space, from anywhere in Windows.
+   WAKE SHORTCUTS, from anywhere in Windows: Alt+1 = bring Atlas up and listen, Alt+2 = listen (like saying "Atlas").
    The helper watches for the press and tells this page through a little event
    stream on localhost:48726. Pressing it = "Atlas, ..." without saying the name.
    ===================================================================== */
@@ -2578,8 +2788,10 @@ let wakeSrc = null;
 function connectWake(){
   try {
     wakeSrc = new EventSource('http://localhost:48726/events');
-    wakeSrc.addEventListener('wake', () => wakeNow());
-    wakeSrc.addEventListener('hello', () => console.info('[atlas] Wake shortcut connected (Alt+Space).'));
+    wakeSrc.addEventListener('wake', () => { if (timerRinging) stopRinging(); else wakeNow(); });     // Alt+2
+    wakeSrc.addEventListener('summon', () => { if (timerRinging) stopRinging(); else wakeNow(); });   // Alt+1 (the helper also brings this window to the front)
+    wakeSrc.addEventListener('timer', e => timerEvent(e.data));
+    wakeSrc.addEventListener('hello', () => console.info('[atlas] Wake shortcuts connected (Alt+1, Alt+2).'));
     // EventSource reconnects by itself if the helper restarts
   } catch (e) { console.info('[atlas] Wake button not available:', e.message); }
 }
