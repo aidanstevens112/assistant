@@ -13,9 +13,9 @@
   One file. No install. Open it in Edge (start-assistant.cmd does this).
 
   How this file is organized (top to bottom):
-    1. <style>   -> how everything LOOKS (colors, layout, fonts)
-    2. <body>    -> WHAT is on the screen (name, ring, caption, settings)
-    3. <script>  -> what everything DOES (talking, animation, saving settings)
+    1. <style>  -> how everything LOOKS (colors, layout, fonts)
+    2. <body>   -> WHAT is on the screen (name, ring, caption, settings)
+    3. <script> -> what everything DOES (talking, animation, saving settings)
 
   Safe things to edit by hand:
     - The colors in :root below (--accent is the blue).
@@ -26,12 +26,12 @@
 <style>
   /* ---------- 1. COLORS & BASICS ---------- */
   :root{
-    --bg:#07090c;              /* near-black background */
-    --panel:#0d1116;           /* settings panel */
+    --bg:#07090c;        /* near-black background */
+    --panel:#0d1116;     /* settings panel */
     --line:rgba(160,175,190,.22);
     --silver:#c9d1d9;
     --dim:#6b7580;
-    --accent:#3fa9ff;          /* the blue. Change this to recolor everything */
+    --accent:#3fa9ff;    /* the blue. Change this to recolor everything */
   }
   html,body{margin:0;height:100%;background:var(--bg);color:var(--silver);
     font-family:Bahnschrift,"Segoe UI",system-ui,sans-serif;overflow:hidden}
@@ -299,7 +299,7 @@
       </nav>
       <div id="setBody">
       <section class="sect" data-tab="general">
-        <div class="sectHint">Names and the greeting Atlas says when it opens.</div>
+      <div class="sectHint">Names and the greeting Atlas says when it opens.</div>
       <label for="sName">Assistant name</label>
       <input id="sName" type="text" placeholder="Leave blank for UNNAMED">
       <label for="sUser">Your name</label>
@@ -309,7 +309,7 @@
       <div class="hint">Fill-ins: {greet} = Good morning/afternoon/evening, {user}, {name}, {time}, {day}</div>
       </section>
       <section class="sect" data-tab="voice" hidden>
-        <div class="sectHint">How Atlas sounds. The accent always stays British.</div>
+      <div class="sectHint">How Atlas sounds. The accent always stays British.</div>
       <label for="sVoiceEngine">Atlas's voice</label>
       <select id="sVoiceEngine">
         <option value="gemini">Gemini voice (recommended, uses your Gemini key on your PC)</option>
@@ -334,16 +334,16 @@
       <input id="sElVoice" type="text" autocomplete="off" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM">
       <div class="hint">If ElevenLabs fails, it switches to the voice above and tells you why.</div>
       </div>
-        <details class="more"><summary>Backup voice (used when Gemini is offline)</summary>
+      <details class="more"><summary>Backup voice (used when Gemini is offline)</summary>
       <label for="sVoice">Voice</label>
       <select id="sVoice"></select>
       <div class="hint">"Natural" voices sound best but need internet.</div>
       <label for="sRate">Speaking speed: <span id="rateVal"></span></label>
       <input id="sRate" type="range" min="0.7" max="1.4" step="0.05" style="width:100%">
-        </details>
+      </details>
       </section>
       <section class="sect" data-tab="persona" hidden>
-        <div class="sectHint">How Atlas talks to you. Changes apply to the very next reply.</div>
+      <div class="sectHint">How Atlas talks to you. Changes apply to the very next reply.</div>
       <label for="sHumor">Humor level: <b id="humorVal" style="color:#fff"></b></label>
       <input id="sHumor" type="range" min="0" max="100" step="10" style="width:100%">
       <div class="hint" id="humorDesc"></div>
@@ -353,7 +353,7 @@
       <div class="hint" style="margin-top:12px">Tip: you can also just say "set humor to 70%".</div>
       </section>
       <section class="sect" data-tab="listen" hidden>
-        <div class="sectHint">Wake word and hands-free listening. From anywhere: Alt+1 brings Atlas up and listens, Alt+2 listens (like saying "Atlas").</div>
+      <div class="sectHint">Wake word and hands-free listening. From anywhere: Alt+1 brings Atlas up and listens, Alt+2 listens (like saying "Atlas").</div>
       <label style="display:flex;gap:8px;align-items:center">
         <input id="sListen" type="checkbox"> Listen for wake word (hands-free)
       </label>
@@ -370,7 +370,7 @@
       <div class="hint">Say "thanks" or "that's all" to end it early.</div>
       </section>
       <section class="sect" data-tab="brain" hidden>
-        <div class="sectHint">Which AI answers you. Your Gemini key stays on your PC, not here.</div>
+      <div class="sectHint">Which AI answers you. Your Gemini key stays on your PC, not here.</div>
       <label for="sClaudeKey">Claude API key (optional backup brain)</label>
       <input id="sClaudeKey" type="password" autocomplete="off" placeholder="Paste your key here (saved only on this computer)">
       <label for="sModel">Brain</label>
@@ -386,7 +386,7 @@
       <div class="hint">Protocols and quick music commands are free no matter which brain you pick.</div>
       </section>
       <section class="sect" data-tab="connect" hidden>
-        <div class="sectHint">Weather, Google Calendar and Gmail, and your monitors.</div>
+      <div class="sectHint">Weather, Google Calendar and Gmail, and your monitors.</div>
       <label for="sCity">Home city (for weather)</label>
       <input id="sCity" type="text" autocomplete="off" placeholder="College Station, TX">
       <label for="sGClient">Google Client ID (for Calendar &amp; Gmail)</label>
@@ -399,7 +399,7 @@
       <div class="hint" id="scrState">Click Set up screens with your monitors plugged in. Chrome will ask permission once.</div>
       </section>
       <section class="sect" data-tab="look" hidden>
-        <div class="sectHint">Background image.</div>
+      <div class="sectHint">Background image.</div>
       <label for="sBg">Background image</label>
       <input id="sBg" type="file" accept="image/*">
       <div id="bgPreview"></div>
@@ -447,18 +447,18 @@ const DEFAULTS = {
   useEl: false,
   claudeKey: "",
   brain: "gemini-auto",
-  voiceEngine: "gemini",   // gemini | elevenlabs | browser
-  gVoice: "Iapetus",       // which Gemini voice Atlas uses (always British, see VOICE_STYLE)
+  voiceEngine: "gemini", // gemini | elevenlabs | browser
+  gVoice: "Iapetus",     // which Gemini voice Atlas uses (always British, see VOICE_STYLE)
   listen: false,
   wakeWord: "",
   followUp: 8,
-  duck: true,        // turn the music down while Atlas talks (needs the helper)
-  duckPct: 8,        // music volume (percent of normal) while Atlas talks
+  duck: true,            // turn the music down while Atlas talks (needs the helper)
+  duckPct: 8,            // music volume (percent of normal) while Atlas talks
   homeCity: "College Station, TX",
   gClientId: "",
   screenMap: {},
-  humor: 50,          // Humor slider (Settings), 0-100
-  blunt: 50,          // Bluntness / candor slider (Settings), 0-100
+  humor: 50,             // Humor slider (Settings), 0-100
+  blunt: 50,             // Bluntness / candor slider (Settings), 0-100
   elKey: "",
   elVoice: ""
 };
@@ -469,19 +469,19 @@ function loadSettings(){
 }
 function saveSettings(){
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
-  catch(e){ return false; }   // usually means the background image is too big
+  catch(e){ return false; } // usually means the background image is too big
 }
 let S = loadSettings();
 if (!S.personaSwitch){ S.personaSwitch = 1; S.humor = 50; S.blunt = 50; saveSettings(); }
-if (!S.iapetus2Switch){ S.iapetus2Switch = 1; S.gVoice = 'Iapetus'; saveSettings(); }   // Dec 2026: Iapetus (British) is the default voice   // Dec 2026: British Charon + personality sliders at 50/50
-if (!S.geminiSwitch){   // one-time move to Gemini for the brain and the voice (Dec 2026)
+if (!S.iapetus2Switch){ S.iapetus2Switch = 1; S.gVoice = 'Iapetus'; saveSettings(); } // Dec 2026: Iapetus (British) is the default voice // Dec 2026: British Charon + personality sliders at 50/50
+if (!S.geminiSwitch){ // one-time move to Gemini for the brain and the voice (Dec 2026)
   S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Iapetus'; saveSettings();
 }
 
 function applySettings(){
   const nm = (S.assistantName || '').trim();
   document.getElementById('nameText').textContent = nm ? nm.toUpperCase() : 'UNNAMED';
-  document.title = nm || 'Atlas';
+  document.title = nm || 'Assistant';
   document.getElementById('bg').style.backgroundImage = S.background ? `url("${S.background}")` : 'none';
   document.getElementById('bg').style.opacity = S.bgBright;
 }
@@ -528,10 +528,10 @@ function voicesReady(){
 }
 
 /* ---- Talking + the speech bubble ---- */
-let speaking = false;   // is it talking right now? (the ring watches this)
-let energy = 0;         // jumps up on every word -> makes the ring pulse
+let speaking = false;  // is it talking right now? (the ring watches this)
+let energy = 0;        // jumps up on every word -> makes the ring pulse
 let hideTimer = null;
-let speechId = 0;       // which greeting is the latest one
+let speechId = 0;      // which greeting is the latest one
 const bubble = document.getElementById('bubble');
 
 function speakBrowser(text, onBlocked){
@@ -603,19 +603,19 @@ function speak(text, onBlocked){
       speaking = false;
       console.warn('[atlas] Gemini voice failed:', err.message);
       if (/NO_KEY/.test(err.message)) geminiNoKeyNote();
-      speakBrowser(text, onBlocked);   // offline, out of quota, helper off, or no key yet: built-in voice
+      speakBrowser(text, onBlocked); // offline, out of quota, helper off, or no key yet: built-in voice
     });
     return;
   }
   if (eng === 'elevenlabs' && S.elKey && S.elVoice && text.length <= 350){
     speakEleven(text, onBlocked)
-      .catch(() => new Promise(r => setTimeout(r, 800)).then(() => speakEleven(text, onBlocked)))   // one automatic retry
+      .catch(() => new Promise(r => setTimeout(r, 800)).then(() => speakEleven(text, onBlocked))) // one automatic retry
       .catch(err => {
-      speaking = false;
-      console.warn('[assistant] ElevenLabs failed:', err.message);
-      showWords('Voice service problem: ' + err.message + ' Using the built-in voice.', true);
-      setTimeout(() => speakBrowser(text, onBlocked), 2500);
-    });
+        speaking = false;
+        console.warn('[assistant] ElevenLabs failed:', err.message);
+        showWords('Voice service problem: ' + err.message + ' Using the built-in voice.', true);
+        setTimeout(() => speakBrowser(text, onBlocked), 2500);
+      });
   } else {
     speakBrowser(text, onBlocked);
   }
@@ -633,7 +633,7 @@ async function speakEleven(text, onBlocked){
     '/with-timestamps?output_format=mp3_44100_128', {
     method: 'POST',
     headers: { 'xi-api-key': S.elKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, model_id: 'eleven_v4' })   // same model as the ElevenLabs website; uses the voice's own saved settings
+    body: JSON.stringify({ text, model_id: 'eleven_v4' }) // same model as the ElevenLabs website; uses the voice's own saved settings
   });
   if (!res.ok){
     const why = res.status === 401 ? 'the API key was rejected.'
@@ -643,7 +643,7 @@ async function speakEleven(text, onBlocked){
     throw new Error(why);
   }
   const data = await res.json();
-  if (myId !== speechId) return;   // a newer greeting started meanwhile
+  if (myId !== speechId) return; // a newer greeting started meanwhile
 
   // Preferred: let the Atlas helper play the voice so it can turn the music down while Atlas talks.
   // If the helper isn't running (or ducking is off), fall back to playing it here in the browser.
@@ -745,7 +745,7 @@ function helperPlayer(seconds){
       v.poll = setInterval(async () => {
         if (v.paused) return clearInterval(v.poll);
         const el = v.currentTime;
-        if (el < v.duration - 0.4) return;            // no need to ask until it's nearly done
+        if (el < v.duration - 0.4) return; // no need to ask until it's nearly done
         let still = false;
         try { const s = await helper('/duck-levels', {}, 1500); still = !!(s && s.speaking); } catch (e) {}
         if (v.paused) return;
@@ -767,7 +767,7 @@ async function speakGemini(text){
   const said = String(text).replace(/[*_#`]+/g, '').slice(0, 1500);
   const d = await helper('/gemini-say', { text: said, voice: S.gVoice || 'Iapetus', style: VOICE_STYLE, lang: 'en-GB', duck: S.duckPct || 8 }, 45000);
   if (!d) throw new Error('the Atlas helper is not running');
-  if (myId !== speechId) return;   // something newer is being said (the helper's next voice replaces this one)
+  if (myId !== speechId) return; // something newer is being said (the helper's next voice replaces this one)
   return playVoice(helperPlayer(d.seconds), said, {}, true);
 }
 // On startup, write the helper's Gemini status to the console (F12) to help with troubleshooting. Never shows the key.
@@ -833,7 +833,7 @@ function draw(){
   // small orbiting circle that travels around the ring (faster while talking)
   orbit += speaking ? 0.022 : 0.008;
   const oR = R * 1.44;
-  for (let k = 8; k >= 1; k--){                       // fading trail behind it
+  for (let k = 8; k >= 1; k--){ // fading trail behind it
     const ta = orbit - k * 0.035;
     ctx.fillStyle = `rgba(63,169,255,${0.05 * (9 - k)})`;
     ctx.beginPath(); ctx.arc(cx + Math.cos(ta) * oR, cy + Math.sin(ta) * oR, 3.5 - k * 0.25, 0, Math.PI * 2); ctx.fill();
@@ -947,18 +947,18 @@ $('save').onclick = () => {
 $('sBgB').oninput = () => { $('bgBVal').textContent = Math.round($('sBgB').value*100) + '%'; document.getElementById('bg').style.opacity = $('sBgB').value; };
 // The two personality sliders: show the level + what it means, save right away, and use it on the next reply
 function humorText(v){
-  return v <= 0 ? 'Completely serious and straight-laced. No jokes.'
-    : v < 30 ? 'Mostly serious, the odd light touch.'
-    : v < 60 ? 'Occasional dry, understated British wit.'
-    : v < 90 ? 'Regular dry humor and light banter.'
-    : 'Frequent deadpan TARS / JARVIS sarcasm and banter.';
+  return v <= 0  ? 'Completely serious and straight-laced. No jokes.'
+       : v < 30  ? 'Mostly serious, the odd light touch.'
+       : v < 60  ? 'Occasional dry, understated British wit.'
+       : v < 90  ? 'Regular dry humor and light banter.'
+       :           'Frequent deadpan TARS / JARVIS sarcasm and banter.';
 }
 function bluntText(v){
-  return v <= 0 ? 'Polite, diplomatic and cushioned.'
-    : v < 30 ? 'Gentle, softens bad news.'
-    : v < 60 ? 'Direct and honest without being harsh.'
-    : v < 90 ? 'Very direct; points out problems plainly.'
-    : 'Completely unfiltered. Calls out flawed plans, wasted time and bad ideas immediately.';
+  return v <= 0  ? 'Polite, diplomatic and cushioned.'
+       : v < 30  ? 'Gentle, softens bad news.'
+       : v < 60  ? 'Direct and honest without being harsh.'
+       : v < 90  ? 'Very direct; points out problems plainly.'
+       :           'Completely unfiltered. Calls out flawed plans, wasted time and bad ideas immediately.';
 }
 function showDials(){
   const h = Number($('sHumor').value), b = Number($('sBlunt').value);
@@ -969,9 +969,9 @@ let dialTimer = null;
 function dialChanged(){
   showDials();
   S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
-  saveSettings();                                  // takes effect on the next reply, no Save click needed
+  saveSettings(); // takes effect on the next reply, no Save click needed
   clearTimeout(dialTimer);
-  dialTimer = setTimeout(() => { if (live.on){ stopLive('restart').then(() => startLive()); } }, 1500);   // Live mode reads its instructions once, so reconnect it
+  dialTimer = setTimeout(() => { if (live.on){ stopLive('restart').then(() => startLive()); } }, 1500); // Live mode reads its instructions once, so reconnect it
 }
 $('sHumor').oninput = dialChanged;
 $('sBlunt').oninput = dialChanged;
@@ -1053,12 +1053,13 @@ PERSONALITY (set by him with sliders; follow these exactly)
 
 TOOLS
 You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
+CRITICAL MUSIC RULE: Whenever he asks to resume, unpause, continue, keep playing, or play what is currently playing/paused (without naming a specific new song, artist, album, or playlist), ALWAYS call control_music with action="play" (or discord_music with action="resume" if he says Discord). NEVER call youtube_music or music_library to resume existing playback, because that searches and starts a brand-new song instead of resuming at the current timestamp.
 Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
 When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can send texts with send_text using his exact words (preview first unless he says no preview). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
 }
 
-let history = [];   // the last few back-and-forths, so it remembers the conversation
+let history = []; // the last few back-and-forths, so it remembers the conversation
 
 /* ---------- ABILITIES (tools the AI can use) ---------- */
 const TOOLS = [
@@ -1073,14 +1074,14 @@ const TOOLS = [
   { name: 'get_recent_emails', description: 'Read a short list of his Gmail messages (sender, subject, snippet). Read-only.',
     input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Gmail search, default "is:unread newer_than:2d"' }, max: { type: 'integer' } } } }
 ];
-TOOLS.push({ name: 'control_music', description: 'Control whatever music is playing on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play, pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Cannot pick a specific song.',
+TOOLS.push({ name: 'control_music', description: 'Control whatever music is currently playing or paused on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play (resumes at the exact current timestamp), pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Always use action="play" to resume/unpause/continue current music. Cannot pick a new song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
 TOOLS.push({ name: 'show_player', description: 'Open or close the Atlas Player panel on his screen (now playing, album art, synced lyrics, his YouTube Music playlists and search).',
   input_schema: { type: 'object', properties: { open: { type: 'boolean' } }, required: ['open'] } });
 TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known). bot_on / bot_off turn the bot program itself on or off; bot_status says whether it is running.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status','bot_on','bot_off','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
-TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player. Open YouTube Music (his installed Chrome app), or open its search results for a song, artist, album or playlist (include the artist when known, e.g. "Sunflower Post Malone"). Use this for any "play X" request unless he explicitly says Apple Music. It finds it in his YouTube Music app and presses play (his own playlists like "Studying" come from his library).',
-  input_schema: { type: 'object', properties: { query: { type: 'string', description: 'What to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
+TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player for starting a SPECIFIC new song, artist, album, or playlist. Open YouTube Music (his installed Chrome app), or search and play a specific track/playlist (include the artist when known, e.g. "Sunflower Post Malone"). NEVER use this to resume, unpause, continue, or play what is currently paused—use control_music(action="play") for resuming.',
+  input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Specific song, artist, album, or playlist to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
 TOOLS.push({ name: 'music_library', description: "ONLY when he explicitly says 'Apple Music': play music in his Apple Music app (one of his playlists, or any song or album, include the artist when known), shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Otherwise use youtube_music. For pause/skip/volume use control_music.",
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play_playlist','shuffle_playlist','play_album','play_song','play_any','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','open_player'] }, name: { type: 'string', description: 'Name of the playlist, album or song (add the artist for songs/albums when known)' } }, required: ['action'] } });
 TOOLS.push({ name: 'open_app', description: 'Open a desktop app on his PC by name, e.g. "Apple Music", "Discord", "Word", "Excel", "File Explorer", "Calculator", "Claude". Use for apps; use open_website for websites.',
@@ -1163,7 +1164,7 @@ function yesNo(t){
 const DENIED = 'He denied this action, so it was NOT done. Do not try it another way.';
 
 // ---- memory, injected into every conversation ----
-let profileText = '';   // loaded from atlas-profile.txt on his PC (kept off GitHub for privacy)
+let profileText = ''; // loaded from atlas-profile.txt on his PC (kept off GitHub for privacy)
 setTimeout(() => loadProfile(), 2000);
 async function loadProfile(){
   try { const d = await helper('/profile', {}, 4000); if (d && d.text) profileText = d.text; } catch (e) {}
@@ -1263,8 +1264,8 @@ async function pcTool(name, input){
       const a = input.action;
       if (['write', 'append', 'move', 'copy'].includes(a)){
         const desc = a === 'write' ? `${input.overwrite ? 'Overwrite' : 'Create'} the file ${input.path}` + (input.content ? '\n\n' + String(input.content).slice(0, 600) : '')
-          : a === 'append' ? `Add text to the end of ${input.path}` + (input.content ? '\n\n' + String(input.content).slice(0, 600) : '')
-          : `${a === 'move' ? 'Move' : 'Copy'} ${input.path} to ${input.dest}${input.overwrite ? ' (replacing what is there)' : ''}`;
+                   : a === 'append' ? `Add text to the end of ${input.path}` + (input.content ? '\n\n' + String(input.content).slice(0, 600) : '')
+                   : `${a === 'move' ? 'Move' : 'Copy'} ${input.path} to ${input.dest}${input.overwrite ? ' (replacing what is there)' : ''}`;
         const ok = await confirmAction(desc, `${a === 'move' ? 'Move' : a === 'copy' ? 'Copy' : a === 'append' ? 'Add to' : 'Write'} that file? Yes or no.`);
         if (!ok) return DENIED;
       }
@@ -1287,7 +1288,8 @@ TOOLS.push({ name: 'set_alarm', description: 'Set an alarm for a clock time ("wa
   input_schema: { type: 'object', properties: { time: { type: 'string', description: 'Clock time like "7:30 AM" or "15:00"' }, day: { type: 'string', description: '"today", "tomorrow", a weekday, or YYYY-MM-DD. Omit = next time that clock time comes.' }, label: { type: 'string' } }, required: ['time'] } });
 TOOLS.push({ name: 'list_timers', description: 'List his running timers and alarms.', input_schema: { type: 'object', properties: {} } });
 TOOLS.push({ name: 'cancel_timer', description: 'Cancel a timer or alarm by its label words, or all of them if no label is given.', input_schema: { type: 'object', properties: { label: { type: 'string' } } } });
-TOOLS.push({ name: 'jot_note', description: 'Add a quick timestamped note to his scratchpad ("jot down...", "note that..."). For lasting facts about him use save_memory instead.', input_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } });
+TOOLS.push({ name: 'jot_note', description: 'Add a quick timestamped note to his scratchpad ("jot down...", "note that..."). For lasting facts about him use save_memory instead.',
+  input_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } });
 TOOLS.push({ name: 'read_notes', description: 'Read the latest notes from his scratchpad.', input_schema: { type: 'object', properties: { count: { type: 'integer' } } } });
 TOOLS.push({ name: 'fix_formula', description: 'Check the Excel formula or SQL query he copied (his clipboard), fix syntax errors, #N/A risks, type mismatches or join duplication, and put the corrected version back on his clipboard. Use for "fix my copied formula", "check my query".', input_schema: { type: 'object', properties: {} } });
 TOOLS.push({ name: 'find_contact', description: 'Look someone up in his contacts by name or nickname (gets their email and phone).', input_schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } });
@@ -1330,7 +1332,7 @@ function alarmDate(time, day){
   if (dy === 'tomorrow') d.setDate(d.getDate() + 1);
   else if (/^\d{4}-\d{2}-\d{2}$/.test(dy)){ const [y, mo, da] = dy.split('-').map(Number); d = new Date(y, mo - 1, da, h, min); }
   else if (days.includes(dy)){ let add = (days.indexOf(dy) - now.getDay() + 7) % 7; if (add === 0 && d <= now) add = 7; d.setDate(d.getDate() + add); }
-  else if (d <= now) d.setDate(d.getDate() + 1);          // "7:30" already passed today -> tomorrow
+  else if (d <= now) d.setDate(d.getDate() + 1); // "7:30" already passed today -> tomorrow
   return d;
 }
 
@@ -1392,7 +1394,7 @@ async function homeTool(name, input){
       let d = null;
       try { d = await helper('/timer', { action: 'add', kind: 'timer', seconds: secs, label: label || nice + ' timer', voice: S.gVoice || 'Iapetus',
         say: label ? `Your ${label} timer is done.` : `Your ${nice} timer is done.` }, 45000); } catch (e) { d = null; }
-      if (!d || d.ok === false) return setTimer({ minutes: secs / 60, label: label || 'Timer' });   // helper not ready: the old in-page timer
+      if (!d || d.ok === false) return setTimer({ minutes: secs / 60, label: label || 'Timer' }); // helper not ready: the old in-page timer
       return `Timer set for ${nice}s${label ? ' (' + label + ')' : ''}. It will ring at ${d.due}, even if Atlas is in the background.`;
     }
     case 'set_alarm': {
@@ -1440,7 +1442,7 @@ async function homeTool(name, input){
       const who = await resolveRecipient(input.to);
       if (who.error) return who.error;
       let body = String(input.body || '').trim()
-        .replace(/\n*\s*(best( regards)?|thanks|thank you|regards|sincerely|cheers)?,?\s*\n*\s*[\u2013-]?\s*aidan(\s+m\.?)?(\s+stevens)?\s*$/i, '').trim();   // drop any sign-off the AI wrote
+        .replace(/\n*\s*(best( regards)?|thanks|thank you|regards|sincerely|cheers)?,?\s*\n*\s*[\u2013-]?\s*aidan(\s+m\.?)?(\s+stevens)?\s*$/i, '').trim(); // drop any sign-off the AI wrote
       body += '\n\n' + EMAIL_SIGNATURE;
       const subject = String(input.subject || '').trim() || '(no subject)';
       const ok = await confirmAction(`SEND EMAIL\nTo: ${who.name !== who.email ? who.name + ' <' + who.email + '>' : who.email}\nSubject: ${subject}\n\n${body}`,
@@ -1505,7 +1507,7 @@ async function homeTool(name, input){
 }
 
 const WEB_SEARCH = { type: 'web_search_20250305', name: 'web_search', max_uses: 5 };
-let webSearchOk = true;   // turned off automatically if the API rejects it
+let webSearchOk = true; // turned off automatically if the API rejects it
 
 const SHORTCUTS = {
   'canvas': 'https://canvas.tamu.edu', 'gmail': 'https://mail.google.com', 'email': 'https://mail.google.com',
@@ -1520,11 +1522,11 @@ const SHORTCUTS = {
 const HELPER = 'http://localhost:48724';
 async function helper(path, body, ms){
   let r;
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms || 5000);   // never wait forever (5 seconds unless told otherwise)
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms || 5000); // never wait forever (5 seconds unless told otherwise)
   try {
     // sent as plain text on purpose: it skips the browser's extra "permission check" request
     r = await fetch(HELPER + path, { method: 'POST', body: JSON.stringify(body || {}), signal: ac.signal });
-  } catch (e) { return null; }   // helper not running (or not answering)
+  } catch (e) { return null; } // helper not running (or not answering)
   finally { clearTimeout(tm); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.ok) throw new Error(d.error || ('helper error ' + r.status));
@@ -1573,7 +1575,7 @@ async function getWeather({ location }){
     if (loc && loc.ok){
       let place = 'your location';
       try { const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${loc.lat}&longitude=${loc.lon}&localityLanguage=en`)).json();
-            place = [g.city || g.locality, g.principalSubdivisionCode ? g.principalSubdivisionCode.replace(/^US-/, '') : ''].filter(Boolean).join(', ') || place; } catch (e) {}
+        place = [g.city || g.locality, g.principalSubdivisionCode ? g.principalSubdivisionCode.replace(/^US-/, '') : ''].filter(Boolean).join(', ') || place; } catch (e) {}
       return weatherAt(loc.lat, loc.lon, place);
     }
   }
@@ -1708,7 +1710,7 @@ async function musicAction(action, level){
     return { via: 'island', d };
   } catch (islandErr) {
     if (action === 'status'){
-      const h = await helper('/am-status', {}).catch(() => null);   // can only read the Apple Music app
+      const h = await helper('/am-status', {}).catch(() => null); // can only read the Apple Music app
       if (h && h.open) return { via: 'apple', d: h };
       throw islandErr;
     }
@@ -1731,18 +1733,19 @@ async function controlMusic({ action, level }){
   catch (e) { return e.message; }
 }
 // Quick music commands handled instantly (no API cost)
+const RESUME_RE = /^(?:please |can you |could you )?(?:(?:play|resume|unpause|continue|restart|start|put)(?: back)?(?: on| up)?(?: (?:the|my|this|that))? (?:music|song|track|audio|playback|youtube music|apple music|what(?:'s| is)(?: currently)? (?:playing|paused)|(?:currently )?paused (?:music|song|track)|where (?:we|i) left off)(?: back(?: up| on)?)?|resume|unpause|continue|keep playing|hit play|press play|play(?: it| this| that)?)$/;
 async function quickMusic(text){
-  const t = text.toLowerCase().replace(/[.!?,]/g, '').trim();
+  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim();
   let a = null, lvl, m;
-  if (/^(pause|stop)( the)?( music| song| it)?$/.test(t)) a = 'pause';
-  else if (/^(play|resume|unpause)( the)?( music| song| it)?$/.test(t)) a = 'play';
+  if (/^(pause|stop)( the)?( music| song| it| playback)?$/.test(t)) a = 'pause';
+  else if (RESUME_RE.test(t)) a = 'play';
   else if (/^(play ?pause|toggle( play(back)?| the music| music)?)$/.test(t)) a = 'playpause';
   else if (/^(skip|next)( this)?( song| track| one)?$/.test(t) || /^skip (this|the) (song|track)$/.test(t)) a = 'next';
   else if (/^(previous|go back|last|back)( song| track| one)?$/.test(t)) a = 'previous';
   else if (/^(mute|unmute)( the)?( music| sound| volume| audio)?$/.test(t)) a = t.startsWith('unmute') ? 'unmute' : 'mute';
   else if (/^(volume up|turn (it|the volume|the music) up|turn up( the)?( volume| music)?|louder)$/.test(t)) a = 'volume_up';
   else if (/^(volume down|turn (it|the volume|the music) down|turn down( the)?( volume| music)?|quieter|softer)$/.test(t)) a = 'volume_down';
-  else if (/^what('s| is) (playing|this song)$/.test(t)) a = 'status';
+  else if (/^what('s| is)( currently)? (playing|this song|on)$/.test(t)) a = 'status';
   else if ((m = t.match(/^(?:set )?(?:the )?volume (?:to )?(\d{1,3})(?: percent| %)?$/))){ a = 'volume'; lvl = Number(m[1]); }
   if (!a) return null;
   try { return musicReply(a, await musicAction(a, lvl), lvl); }
@@ -1754,14 +1757,14 @@ async function quickMusic(text){
 function ytUrl(q){ return q ? 'https://music.youtube.com/search?q=' + encodeURIComponent(q) : 'https://music.youtube.com/'; }
 // Opens / plays in your installed YouTube Music app window through the Atlas helper (no new windows).
 // kind: song / album / playlist / artist / any. With no query it just opens the app.
-let ytPlayedQuietly = false;   // set when YouTube Music started playing during this request
+let ytPlayedQuietly = false; // set when YouTube Music started playing during this request
 async function youtubeMusic({ query, kind }){
   const q = String(query || '').trim();
   let d = null, err = null;
   setStatus(q ? 'Finding it on YouTube Music…' : 'Opening YouTube Music…');
   try { d = await helper(q ? '/yt-play' : '/yt-open', { query: q, kind: kind || 'any' }, 45000); }
   catch (e) { err = e; }
-  if (d && q) ytPlayedQuietly = true;            // started a song in YouTube Music: no need to announce it
+  if (d && q) ytPlayedQuietly = true; // started a song in YouTube Music: no need to announce it
   if (d) return q ? `Playing ${d.playing} on YouTube Music.` : 'YouTube Music is open.';
   // helper not running (or the page changed): fall back to opening the search page
   window.open(ytUrl(q), '_blank');
@@ -1772,7 +1775,7 @@ const DISCORD_BOT = 'http://localhost:48725';
 async function discordBot(route, body){
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 90000);
   let r;
-  try { r = await fetch(DISCORD_BOT + route, { method: 'POST', body: JSON.stringify(body || {}), signal: ac.signal }); }   // plain text on purpose (no preflight)
+  try { r = await fetch(DISCORD_BOT + route, { method: 'POST', body: JSON.stringify(body || {}), signal: ac.signal }); } // plain text on purpose (no preflight)
   catch (e) {
     if (e.name === 'AbortError') throw new Error('Discord took too long to answer. Try again in a moment.');
     // the bot isn't running: switch it on and try once more
@@ -1837,6 +1840,7 @@ async function quickDiscord(text){
   if (/^is (the |my )?discord (music )?bot (on|running)$/.test(t)) return await botPower('status');
   const d = '(?: (?:in|on|to|through|for) (?:the )?discord| discord)';
   let m;
+  if (/^(?:resume|unpause|continue|keep playing)\b/.test(t) || /^discord (?:resume|unpause|play)$/.test(t) || new RegExp('^(?:play|resume|unpause|continue)(?: what(?:\'s| is)(?: currently)? (?:playing|paused)|(?: the)? (?:music|song|track))?' + d + '$').test(t)) return await discordMusic({ action: 'resume' });
   if ((m = t.match(new RegExp('^(?:play|queue|put on|add) (.+?)' + d + '$'))) || (m = t.match(/^discord (?:play|queue) (.+)$/))) {
     const q = m[1].replace(/^(?:the )?song /, '').replace(/ by /, ' ');
     return await discordMusic({ action: 'play', query: q });
@@ -1844,22 +1848,21 @@ async function quickDiscord(text){
   if (/^(skip|next)\b/.test(t) || /^discord (skip|next)/.test(t)) return await discordMusic({ action: 'skip' });
   if (/^(stop|end)\b/.test(t) || /^discord stop/.test(t)) return await discordMusic({ action: 'stop' });
   if (/^pause\b/.test(t) || /^discord pause/.test(t)) return await discordMusic({ action: 'pause' });
-  if (/^(resume|unpause|continue)\b/.test(t) || /^discord (resume|unpause)/.test(t)) return await discordMusic({ action: 'resume' });
   if (/^what('s| is) (playing|on)\b/.test(t) || /queue/.test(t)) return await discordMusic({ action: 'status' });
-  return null;   // something else about Discord: let the AI handle it
+  return null; // something else about Discord: let the AI handle it
 }
 
 // Quick music commands that go to YouTube Music, the default player (no API cost).
-// Anything that mentions "Apple Music" is left for the Apple Music commands below.
-// Plain transport words ("play", "play it", "play music", "play pause") are left for the controls.
+// Anything that mentions "Apple Music" or resumes current playback is handled elsewhere.
 async function quickYouTube(text){
   const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim();
   if (/\bapple music\b/.test(t)) return null;
+  if (RESUME_RE.test(t)) return null;
   // shuffle/repeat only exist for the Apple Music app
   if (/^(turn )?(shuffle|repeat)( on| off)?$|^turn (on|off) (shuffle|repeat)$|^(repeat|loop) (this|the) song$|^stop repeating$/.test(t))
     return 'I can only change shuffle and repeat in the Apple Music app. Say "Apple Music" with it, or click it in YouTube Music.';
   let m, q = null, kind = 'any';
-  const yt = '(?: (?:on|in|from) (?:the )?youtube music(?: app)?)?';   // optional "on YouTube Music" at the end
+  const yt = '(?: (?:on|in|from) (?:the )?youtube music(?: app)?)?'; // optional "on YouTube Music" at the end
   if (/^(open|launch|start|pull up|bring up|go to)( up)?( the| my)? (youtube music|music)( app)?$/.test(t)) return await youtubeMusic({});
   if ((m = t.match(/^(?:search(?: for)?|find|look up|pull up) (.+?) (?:on|in) (?:the )?youtube music(?: app)?$/))) q = m[1];
   else if ((m = t.match(/^(?:search )?(?:the )?youtube music(?: app)? (?:for )?(.+)$/))) q = m[1];
@@ -1868,8 +1871,8 @@ async function quickYouTube(text){
   else if ((m = t.match(new RegExp('^(?:play|put on) (?:the )?song (.+?)' + yt + '$')))) { q = m[1]; kind = 'song'; }
   else if ((m = t.match(new RegExp('^(?:play|put on) (.+?) by (.+?)' + yt + '$')))) { q = m[1] + ' ' + m[2]; kind = 'song'; }
   else if ((m = t.match(new RegExp('^(?:play|put on) (?:some )?(.+?)' + yt + '$')))) {
-    // "play Yeat", "play some SKLUB" -- but not "play", "play it", "play music", "play pause"
-    if (!/^(it|this|that|music|the music|song|the song|something|pause|play)$/.test(m[1])) q = m[1];
+    // "play Yeat", "play some SKLUB" -- never treat resume/current-track phrases as a search query
+    if (!/^(it|this|that|music|the music|song|the song|something|pause|play|what'?s playing|what is playing|what'?s currently playing|what is currently playing|the paused song|paused song)$/.test(m[1])) q = m[1];
   }
   if (q === null) return null;
   return await youtubeMusic({ query: q, kind });
@@ -1878,7 +1881,7 @@ async function quickYouTube(text){
 
 /* ---- Apple Music library control through the Now Playing extension ---- */
 let extReady = false, extRid = 0;
-const MY_ORIGIN = location.protocol === 'file:' ? '*' : location.origin;   // local file copy has no origin
+const MY_ORIGIN = location.protocol === 'file:' ? '*' : location.origin; // local file copy has no origin
 const extWaiting = {};
 window.addEventListener('message', e => {
   if (e.source !== window || !e.data) return;
@@ -1924,7 +1927,7 @@ async function playFromLibrary(kind, name, shuffle){
   return `Playing ${tidyTitle(d.playing)}.`;
 }
 async function setShuffle(on){ await amCall('/am-shuffle', { on }); return on ? 'Shuffle on.' : 'Shuffle off.'; }
-async function setRepeat(mode){   // 0 off, 1 one, 2 all
+async function setRepeat(mode){ // 0 off, 1 one, 2 all
   await amCall('/am-repeat', { mode: ['off', 'one', 'all'][mode] });
   return mode === 0 ? 'Repeat off.' : mode === 1 ? 'Repeating this song.' : 'Repeating all.';
 }
@@ -1946,6 +1949,7 @@ async function quickLibrary(text){
   // Apple Music app commands: only when he explicitly says "Apple Music"
   let t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
   if (!/\bapple music\b/.test(t)) return null;
+  if (RESUME_RE.test(t)) return null;
   if (/^(open|launch|start|pull up|bring up|go to)( up)?( the| my)? apple music( app)?$/.test(t)) return await musicLibrary({ action: 'open_player' });
   t = t.replace(/ ?(?:on|in|from|with|using) (?:the )?apple music(?: app)?/g, '').replace(/^apple music,? ?/, '').trim();
   let m;
@@ -1960,14 +1964,14 @@ async function quickLibrary(text){
     if ((m = t.match(/^play (?:the )?album (.+)$/)) || (m = t.match(/^play (?:the )?(.+?) album$/))) return await playFromLibrary('album', m[1]);
     if ((m = t.match(/^play (?:the )?song (.+)$/))) return await playFromLibrary('song', m[1]);
     if ((m = t.match(/^play (.+) by (.+)$/))) return await playFromLibrary('song', m[1] + ' ' + m[2]);
-    if ((m = t.match(/^(?:play|put on) (?:some )?(.+)$/)) && !/^(it|this|music|the music)$/.test(m[1])) return await playFromLibrary('any', m[1]);
+    if ((m = t.match(/^(?:play|put on) (?:some )?(.+)$/)) && !/^(it|this|that|music|the music|song|the song|what'?s playing|what is playing)$/.test(m[1])) return await playFromLibrary('any', m[1]);
   } catch (e) { return e.message; }
   return null;
 }
 
 async function runTool(name, input){
   setStatus({ open_website: 'Opening…', set_timer: 'Setting timer…', get_weather: 'Checking the weather…',
-              get_calendar_events: 'Checking your calendar…', get_recent_emails: 'Checking your email…' }[name] || 'Working…');
+    get_calendar_events: 'Checking your calendar…', get_recent_emails: 'Checking your email…' }[name] || 'Working…');
   try {
     if (name === 'open_website') return await openWebsite(input);
     if (name === 'open_app') return await openApp(input);
@@ -2010,7 +2014,7 @@ async function callClaude(messages, system, model){
   });
   if (res.status === 400 && webSearchOk){
     const body = await res.text();
-    if (/web_search/i.test(body)){ webSearchOk = false; return callClaude(messages, system, model); }   // search not available: carry on without it
+    if (/web_search/i.test(body)){ webSearchOk = false; return callClaude(messages, system, model); } // search not available: carry on without it
     throw Object.assign(new Error(apiErrorText(body)), { status: 400 });
   }
   if (!res.ok) throw Object.assign(new Error(apiErrorText(await res.text())), { status: res.status });
@@ -2023,15 +2027,15 @@ async function callClaude(messages, system, model){
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-5';
 function looksComplex(t){
   const x = ' ' + t.toLowerCase() + ' ';
-  if (t.split(/\s+/).length > 18) return true;                                    // long request
+  if (t.split(/\s+/).length > 18) return true; // long request
   if (/ (and then|then|after that|afterwards|also|and also) /.test(x)) return true; // several steps
-  if (/ if | unless | whether /.test(x)) return true;                             // conditions
+  if (/ if | unless | whether /.test(x)) return true; // conditions
   if (/ (compare|research|look into|plan|figure out|summari[sz]e|explain why|help me (decide|figure)|set me up|get me (set up|ready)) /.test(x)) return true;
-  if ((x.match(/ and /g) || []).length >= 2 || (x.match(/,/g) || []).length >= 2) return true;  // a list of things
+  if ((x.match(/ and /g) || []).length >= 2 || (x.match(/,/g) || []).length >= 2) return true; // a list of things
   return false;
 }
 function pickModel(text){
-  if (S.brain && S.brain.startsWith('claude')) return S.brain;   // a Gemini choice means Claude is only the backup: use Auto
+  if (S.brain && S.brain.startsWith('claude')) return S.brain; // a Gemini choice means Claude is only the backup: use Auto
   return looksComplex(text) ? SONNET : HAIKU;
 }
 // does a tool result look like something went wrong?
@@ -2042,7 +2046,7 @@ function looksFailed(r){
 // One attempt at answering, with one model. Returns { reply, failed, log }.
 async function attempt(model, system){
   const log = []; let failed = false;
-  for (let step = 0; step < 10; step++){   // up to 10 steps, so it can chain several actions
+  for (let step = 0; step < 10; step++){ // up to 10 steps, so it can chain several actions
     const data = await callClaude(history, system, model);
     history.push({ role: 'assistant', content: data.content });
     if (data.stop_reason === 'tool_use'){
@@ -2060,7 +2064,7 @@ async function attempt(model, system){
       history.push({ role: 'user', content: results });
       continue;
     }
-    if (data.stop_reason === 'pause_turn') continue;   // web search still working
+    if (data.stop_reason === 'pause_turn') continue; // web search still working
     const reply = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').replace(/\s+/g, ' ').trim();
     return { reply: reply || 'Done.', failed, log };
   }
@@ -2075,9 +2079,9 @@ async function attempt(model, system){
    and if Flash-Lite struggles the request is retried on Flash.
    ===================================================================== */
 const G_LITE = 'gemini-3.5-flash-lite', G_FLASH = 'gemini-3.8-flash';
-let gHistory = [];      // the conversation so far, in Gemini's format
-let gMode = 3;          // 3: Google Search + tools (+combo setting), 2: Search + tools, 1: tools only (lowered automatically if Google rejects it)
-let gThinkOk = true;    // ask for quick thinking (dropped automatically if a model rejects it)
+let gHistory = [];  // the conversation so far, in Gemini's format
+let gMode = 3;      // 3: Google Search + tools (+combo setting), 2: Search + tools, 1: tools only (lowered automatically if Google rejects it)
+let gThinkOk = true; // ask for quick thinking (dropped automatically if a model rejects it)
 let gImgMode = 'inside'; // how screenshots are handed to Gemini (switches to 'beside' automatically if rejected)
 // Screenshots are big: after a question is answered, keep only a note that there was one
 function gDropImages(){
@@ -2122,7 +2126,7 @@ async function callGemini(model, system){
     else req.tools = [{ functionDeclarations: fns }];
     if (gMode === 3) req.toolConfig = { includeServerSideToolInvocations: true };
 
-    const d = await helper('/gemini', { model, json: JSON.stringify(req) }, 95000);   // throws 'NO_KEY' if no key yet
+    const d = await helper('/gemini', { model, json: JSON.stringify(req) }, 95000); // throws 'NO_KEY' if no key yet
     if (!d) throw new GeminiError('HELPER_OFF', 0);
     let body = {}; try { body = JSON.parse(d.raw || '{}'); } catch (e) {}
     if (d.status === 200) return body;
@@ -2151,7 +2155,7 @@ async function gAttempt(model, system){
       const why = (cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || 'empty reply';
       return { reply: why === 'MAX_TOKENS' ? 'That answer ran too long. Ask me for a shorter version.' : 'I came up empty on that one.', failed: true, log };
     }
-    gHistory.push(cand.content);                      // kept exactly as sent (Gemini needs its own notes back)
+    gHistory.push(cand.content); // kept exactly as sent (Gemini needs its own notes back)
     const calls = cand.content.parts.filter(p => p.functionCall);
     if (calls.length){
       const parts = [];
@@ -2164,7 +2168,7 @@ async function gAttempt(model, system){
         const fr = { name: fc.name, response: { result: out } };
         if (fc.id) fr.id = fc.id;
         const img = raw && typeof raw === 'object' && raw.image ? { inlineData: { mimeType: 'image/jpeg', data: raw.image } } : null;
-        if (img && gImgMode === 'inside') fr.parts = [img];        // the picture travels with the tool's answer
+        if (img && gImgMode === 'inside') fr.parts = [img]; // the picture travels with the tool's answer
         parts.push({ functionResponse: fr });
         if (img && gImgMode === 'beside') parts.push(img);
       }
@@ -2207,7 +2211,7 @@ async function askGemini(userText){
     gDropImages();
     return res.reply;
   } catch (e) {
-    gHistory.splice(startLen - 1);   // forget the failed turn
+    gHistory.splice(startLen - 1); // forget the failed turn
     gDropImages();
     throw e;
   }
@@ -2243,7 +2247,7 @@ async function askClaude(userText){
   const startLen = history.length;
   // earlier turns: remove their thinking blocks (they'd be rejected)
   history = stripThinking(history.slice(0, startLen - 1)).concat(history.slice(startLen - 1));
-  const mem = await memoryBlock(); const system = personality() + mem;   // same instructions for every step of this question
+  const mem = await memoryBlock(); const system = personality() + mem; // same instructions for every step of this question
   const model = pickModel(userText);
   const canUpgrade = !String(S.brain || '').startsWith('claude') && model === HAIKU;
   try {
@@ -2251,7 +2255,7 @@ async function askClaude(userText){
     try { res = await attempt(model, system); }
     catch (e) {
       if (!canUpgrade || e.status === 401 || e.status === 402) throw e;
-      res = { reply: '', failed: true, log: [] };      // Haiku's request failed: let Sonnet try
+      res = { reply: '', failed: true, log: [] }; // Haiku's request failed: let Sonnet try
     }
     if (res.failed && canUpgrade){
       // Haiku struggled: undo its turn and hand the request to Sonnet, saying what already happened
@@ -2266,7 +2270,7 @@ async function askClaude(userText){
     setStatus(listenLabel());
     return res.reply;
   } catch (e) {
-    history.splice(startLen - 1);   // forget the failed turn
+    history.splice(startLen - 1); // forget the failed turn
     setStatus(listenLabel());
     if (e.status === 401) return 'My Claude API key was rejected. Check it in the gear settings.';
     console.warn('[assistant] Claude API error', e.status, e.message);
@@ -2299,9 +2303,9 @@ const PROTOCOLS = [
     say: "Welcome back. Canvas and Claude are open. Try to be productive.",
     // screen = which monitor each one opens on: 'left', 'middle', 'right' or 'main'
     // (your laptop screen counts as 'right', and that's where Atlas lives, so nothing opens there)
-    open: [ { id: 'canvas', url: 'https://canvas.tamu.edu',  screen: 'middle' },
-            { id: 'claude', url: 'https://claude.ai',        screen: 'left' } ],
-    apps: [] }   // desktop apps to open too, by Start-menu name, e.g. apps: ['Apple Music', 'Discord']
+    open: [ { id: 'canvas', url: 'https://canvas.tamu.edu', screen: 'middle' },
+            { id: 'claude', url: 'https://claude.ai',       screen: 'left' } ],
+    apps: [] } // desktop apps to open too, by Start-menu name, e.g. apps: ['Apple Music', 'Discord']
 ];
 /* ---- Multi-monitor placement (Chrome's window management permission) ---- */
 function screenKey(sc){ return [sc.label || 'screen', sc.left, sc.top, sc.width, sc.height].join('|'); }
@@ -2362,11 +2366,11 @@ async function runProtocol(text){
 /* ---- Words the speech recognition keeps getting wrong ----
    Each line: [what it hears, what you actually said]. Add your own the same way. */
 const SPEECH_FIXES = [
-  [/\byeet\b/gi, 'Yeat'],                                     // "yeet" -> Yeat
-  [/\byeets\b/gi, "Yeat's"],                                  // "yeets new album" -> Yeat's new album
-  [/\b(play|by|from|of|song|album|playlist)\s+yet\b/gi, '$1 Yeat'],   // "play yet" -> play Yeat (but "not yet" is left alone)
+  [/\byeet\b/gi, 'Yeat'],                                              // "yeet" -> Yeat
+  [/\byeets\b/gi, "Yeat's"],                                           // "yeets new album" -> Yeat's new album
+  [/\b(play|by|from|of|song|album|playlist)\s+yet\b/gi, '$1 Yeat'],    // "play yet" -> play Yeat (but "not yet" is left alone)
   [/\byeat'?s\b/gi, "Yeat's"],
-  [/\b(scrub|scrubb|skrub|sklub|sclub|s club|s-club|skub|skulb|sculb|skull b|school b)\b/gi, 'SKLUB'],   // Yeat song
+  [/\b(scrub|scrubb|skrub|sklub|sclub|s club|s-club|skub|skulb|sculb|skull b|school b)\b/gi, 'SKLUB'], // Yeat song
 ];
 function fixSpeech(t){ for (const [from, to] of SPEECH_FIXES) t = t.replace(from, to); return t; }
 
@@ -2374,9 +2378,9 @@ function fixSpeech(t){ for (const [from, to] of SPEECH_FIXES) t = t.replace(from
    ATLAS PLAYER: a cleaner screen for YouTube Music.
    YouTube Music does ALL the playing (so every play counts toward your Recap);
    this only shows what's playing and sends it commands:
-     - now playing, album art and position come from the Dynamic Island (localhost:48723)
-     - playlists / search / "play this" go through the Atlas helper (localhost:48724)
-     - lyrics come from LRCLIB (free public lyrics, synced when available)
+   - now playing, album art and position come from the Dynamic Island (localhost:48723)
+   - playlists / search / "play this" go through the Atlas helper (localhost:48724)
+   - lyrics come from LRCLIB (free public lyrics, synced when available)
    ===================================================================== */
 const ISLAND = 'http://localhost:48723';
 const P = id => document.getElementById(id);
@@ -2388,7 +2392,7 @@ async function islandGet(path){
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
   try { const r = await fetch(ISLAND + path, { signal: ac.signal }); return r; } finally { clearTimeout(tm); }
 }
-async function islandPost(path){   // plain POST with no body type (no browser pre-check)
+async function islandPost(path){ // plain POST with no body type (no browser pre-check)
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000);
   try { await fetch(ISLAND + path, { method: 'POST', body: '', signal: ac.signal }); } finally { clearTimeout(tm); }
 }
@@ -2456,9 +2460,9 @@ function renderNowPlaying(islandDown){
   if (song !== npSongKey){ npSongKey = song; loadLyrics(np.title, np.artist, np.duration); }
 }
 // Album cover. Windows only reports Chrome's logo for anything playing in a Chrome app, so:
-//  1) YouTube Music: ask the helper which video is playing and use YouTube's cover for it
-//  2) otherwise: Apple's public song search
-//  3) other (non-Chrome) players: the art Windows reports, via the Dynamic Island
+// 1) YouTube Music: ask the helper which video is playing and use YouTube's cover for it
+// 2) otherwise: Apple's public song search
+// 3) other (non-Chrome) players: the art Windows reports, via the Dynamic Island
 let artToken = 0;
 function setArt(src){
   const box = P('npArtBox');
@@ -2508,7 +2512,7 @@ async function loadArt(){
   if (my === artToken) setArt(it);
 }
 function npPosition(){
-  if (!np || typeof np.position !== 'number') return null;           // older Dynamic Island: no position
+  if (!np || typeof np.position !== 'number') return null; // older Dynamic Island: no position
   let pos = np.position + (np.playing ? (performance.now() - npAt) / 1000 : 0);
   if (np.duration) pos = Math.min(pos, np.duration);
   return pos;
@@ -2555,7 +2559,7 @@ async function loadLyrics(title, artist, duration){
     const u = 'https://lrclib.net/api/search?track_name=' + encodeURIComponent(cleanTitle(title)) + (a ? '&artist_name=' + encodeURIComponent(a) : '');
     list = await (await fetch(u)).json();
   } catch (e) {}
-  if (mine !== npSongKey) return;                      // song changed while we were looking
+  if (mine !== npSongKey) return; // song changed while we were looking
   if (!Array.isArray(list) || !list.length){ box.innerHTML = '<div class="pMsg">No lyrics found for this one.</div>'; return; }
   const near = x => !duration || Math.abs((x.duration || 0) - duration) <= 4;
   const pick = list.find(x => x.syncedLyrics && near(x)) || (!duration && list.find(x => x.syncedLyrics))
@@ -2569,7 +2573,7 @@ async function loadLyrics(title, artist, duration){
       if (m) lyrLines.push({ t: Number(m[1]) * 60 + Number(m[2]), text: m[3] || '♪' });
     }
     box.className = '';
-    box.innerHTML = lyrLines.map((l, i) => `<div class="ln" data-i="${i}">${l.text.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c])}</div>`).join('');
+    box.innerHTML = lyrLines.map((l, i) => `<div class="ln" data-i="${i}">${l.text.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</div>`).join('');
     box.querySelectorAll('.ln').forEach(el => el.onclick = () => {
       islandPost('/seek?seconds=' + lyrLines[Number(el.dataset.i)].t.toFixed(2)).catch(() => {});
       setTimeout(pollNowPlaying, 300);
@@ -2578,7 +2582,7 @@ async function loadLyrics(title, artist, duration){
     box.className = 'plain';
     const txt = pick.plainLyrics || pick.syncedLyrics.replace(/^\[[^\]]*\]\s*/gm, '');
     box.innerHTML = '<div class="pMsg">' + (pick.syncedLyrics ? 'Synced lyrics need the updated Dynamic Island.' : 'No synced version, so here are the plain lyrics.') + '</div>' +
-      txt.split('\n').map(l => '<div>' + (l.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) || '&nbsp;') + '</div>').join('');
+      txt.split('\n').map(l => '<div>' + (l.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])) || '&nbsp;') + '</div>').join('');
   }
 }
 function highlightLyric(pos){
@@ -2597,10 +2601,10 @@ function highlightLyric(pos){
 }
 
 /* ---- playlists + search (through the Atlas helper) ---- */
-const esc = t => String(t || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+const esc = t => String(t || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 let listsLoadedAt = 0;
 async function loadPlaylists(){
-  if (Date.now() - listsLoadedAt < 60000) return;      // refresh at most once a minute
+  if (Date.now() - listsLoadedAt < 60000) return; // refresh at most once a minute
   const box = P('tLists');
   try {
     const d = await helper('/yt-playlists', {}, 30000);
@@ -2675,7 +2679,7 @@ async function handleRequest(text){
   }
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
-  let reply = quickPlayer(text) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || (await quickMusic(text)) || handleDial(text);
+  let reply = quickPlayer(text) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
   catch (e) { dbg('brain error: ' + (e && e.message)); reply = "I can't reach my brain right now. Check your internet."; }
   setStatus(listenLabel());
@@ -2703,7 +2707,7 @@ window.addEventListener('unhandledrejection', e => dbg('PROMISE ERROR: ' + ((e.r
 /* ---- Wake-word listening (Edge/Chrome built-in speech recognition) ---- */
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recOn = false, paused = false, awaitingCommand = false, awaitTimer = null;
-let inFollowUp = false, followUpNext = false;   // the "keep listening after a reply" window
+let inFollowUp = false, followUpNext = false; // the "keep listening after a reply" window
 function startFollowUp(){
   const secs = Number(S.followUp ?? 8);
   if (!secs || !S.listen || !rec) return;
@@ -2727,14 +2731,14 @@ function fixSpokenEmails(t){
   let s = String(t);
   s = s.replace(/\s+at\s+(gmail|yahoo|outlook|hotmail|icloud|tamu|aol|live|me)\s*(?:dot|\.)\s*(com|edu|net|org)\b/gi, '@$1.$2');
   s = s.replace(/\s*@\s*/g, '@').replace(/@([a-z0-9-]+)\s*(?:dot|\.)\s*(com|edu|net|org)\b/gi, '@$1.$2');
-  // join spelled-out letters/digits right before an @  ("a i d a n s t e v e n s 112@" -> "aidanstevens112@")
-  s = s.replace(/((?:\b[a-z0-9]\b\s+){2,}[a-z0-9]+|(?:[a-z0-9'.]+\s+)?[a-z0-9.]*\d+)@/gi, (m0, local) => local.replace(/['\s]/g, '').toLowerCase() + '@');
+  // join spelled-out letters/digits right before an @ ("a i d a n s t e v e n s 112@" -> "aidanstevens112@")
+  s = s.replace(/((?:\b[a-z0-9]\b\s+){2,}[a-z0-9]|(?:[a-z0-9'.]+\s+)?[a-z0-9.]*\d+)@/gi, (m0, local) => local.replace(/['\s]/g, '').toLowerCase() + '@');
   return s;
 }
 
 function onHeard(transcript){
   const t = normalize(transcript), w = normalize(wakeName());
-  if (pendingConfirm){                               // waiting for "yes" or "no" about an action
+  if (pendingConfirm){ // waiting for "yes" or "no" about an action
     const yn = yesNo(w && t.startsWith(w) ? t.slice(w.length) : t);
     if (yn !== null) pendingConfirm(yn);
     return;
@@ -2745,9 +2749,9 @@ function onHeard(transcript){
     if (w && t.startsWith(w)) req = req.replace(new RegExp('^\\W*' + w.split(' ').join('\\W+') + '\\W*', 'i'), '');
     const r = normalize(req);
     if (inFollowUp){
-      if (r.length < 3) return;                                  // a cough or "uh": keep waiting
+      if (r.length < 3) return; // a cough or "uh": keep waiting
       if (/^(thanks|thank you|thank u|thats all|that's all|that is all|never mind|nevermind|nope|no|im good|i'm good|all good|cool|ok|okay|got it|stop listening)( atlas)?$/.test(r)){
-        endFollowUp(); return;                                   // he's done: go back to needing the name
+        endFollowUp(); return; // he's done: go back to needing the name
       }
     }
     awaitingCommand = false; inFollowUp = false; clearTimeout(awaitTimer);
@@ -2790,7 +2794,7 @@ function startListening(){
       setStatus('Microphone blocked · allow it in the address bar, then turn listening back on');
     }
   };
-  rec.onend = () => {   // the browser stops after silence; start again unless paused
+  rec.onend = () => { // the browser stops after silence; start again unless paused
     recOn = false;
     if (rec && S.listen && !paused) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 300);
   };
@@ -2820,16 +2824,16 @@ setInterval(() => {
 }, 3000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && S.listen && rec && !paused && !live.on){
-    try { rec.abort(); } catch (e) {}   // its onend restarts it cleanly
+    try { rec.abort(); } catch (e) {} // its onend restarts it cleanly
   }
 });
 // don't listen while it's talking, so it doesn't hear itself
 function pauseListening(){ paused = true; pausedSince = Date.now(); if (rec && recOn){ try { rec.abort(); } catch(e){} } }
 function resumeListening(){
   paused = false;
-  if (pendingConfirm) setTimeout(() => { beep(880, 140); setStatus('Say yes or no'); }, 350);   // "your turn": answer now
+  if (pendingConfirm) setTimeout(() => { beep(880, 140); setStatus('Say yes or no'); }, 350); // "your turn": answer now
   if (rec && S.listen && !recOn) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 400);
-  if (followUpNext){ followUpNext = false; setTimeout(startFollowUp, 450); }   // he just got an answer: listen for a follow-up
+  if (followUpNext){ followUpNext = false; setTimeout(startFollowUp, 450); } // he just got an answer: listen for a follow-up
 }
 
 /* Push-to-talk backup: press T (or say the wake word) to ask something */
@@ -2861,7 +2865,7 @@ function beep(freq, ms){
   } catch (e) {}
 }
 function wakeNow(){
-  if (live.on || live.connecting) return;           // Live mode is already listening
+  if (live.on || live.connecting) return; // Live mode is already listening
   // stop talking if it was mid-sentence, then listen for a request (no name needed)
   if (synth) synth.cancel();
   if (currentAudio){ currentAudio.pause(); currentAudio = null; }
@@ -2878,8 +2882,8 @@ let wakeSrc = null;
 function connectWake(){
   try {
     wakeSrc = new EventSource('http://localhost:48726/events');
-    wakeSrc.addEventListener('wake', () => { if (timerRinging) stopRinging(); else wakeNow(); });     // Alt+2
-    wakeSrc.addEventListener('summon', () => { if (timerRinging) stopRinging(); else wakeNow(); });   // Alt+1 (the helper also brings this window to the front)
+    wakeSrc.addEventListener('wake', () => { if (timerRinging) stopRinging(); else wakeNow(); });    // Alt+2
+    wakeSrc.addEventListener('summon', () => { if (timerRinging) stopRinging(); else wakeNow(); });  // Alt+1 (the helper also brings this window to the front)
     wakeSrc.addEventListener('timer', e => timerEvent(e.data));
     wakeSrc.addEventListener('hello', () => console.info('[atlas] Wake shortcuts connected (Alt+1, Alt+2).'));
     // EventSource reconnects by itself if the helper restarts
@@ -2897,7 +2901,7 @@ connectWake();
 const LIVE_MODEL = 'models/gemini-3.8-live';
 const LIVE_IDLE_MS = 45000;
 const live = { on: false, connecting: false, ws: null, mic: null, inCtx: null, outCtx: null, node: null, src: null,
-               playAt: 0, sources: [], lastActive: 0, idleTimer: null, musicWasPlaying: false, levelIn: 0, setupDone: false };
+  playAt: 0, sources: [], lastActive: 0, idleTimer: null, musicWasPlaying: false, levelIn: 0, setupDone: false };
 
 function setModeUI(){
   const b = P('modeBtn');
@@ -2923,7 +2927,7 @@ class AtlasMic extends AudioWorkletProcessor {
       for (let i = 0; i < ch.length; i++) sum += ch[i] * ch[i];
       while (this.pos < ch.length){ this.buf.push(ch[Math.floor(this.pos)]); this.pos += this.ratio; }
       this.pos -= ch.length;
-      if (this.buf.length >= 1600){                     // every 100 ms
+      if (this.buf.length >= 1600){ // every 100 ms
         const out = new Int16Array(this.buf.length);
         for (let i = 0; i < this.buf.length; i++){ const v = Math.max(-1, Math.min(1, this.buf[i])); out[i] = v < 0 ? v * 0x8000 : v * 0x7FFF; }
         this.port.postMessage({ pcm: out.buffer, level: Math.sqrt(sum / ch.length) }, [out.buffer]);
@@ -2993,15 +2997,15 @@ async function startLive(){
     };
     live.node.port.onmessage = e => {
       live.levelIn = e.data.level;
-      if (e.data.level > 0.02) live.lastActive = Date.now();     // someone is talking
+      if (e.data.level > 0.02) live.lastActive = Date.now(); // someone is talking
       if (live.ws && live.ws.readyState === 1 && live.setupDone)
         live.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromBytes(new Uint8Array(e.data.pcm)), mimeType: 'audio/pcm;rate=16000' } } }));
     };
   } catch (e) {
     console.warn('[atlas] Live mode could not start:', e);
     const msg = /NO_KEY/.test(e.message) ? "Live mode needs your Gemini key in the key file first."
-      : /Permission|NotAllowed/i.test(e.name + e.message) ? 'Live mode needs microphone access. Allow it in the address bar.'
-      : "Live mode couldn't connect: " + e.message;
+              : /Permission|NotAllowed/i.test(e.name + e.message) ? 'Live mode needs microphone access. Allow it in the address bar.'
+              : "Live mode couldn't connect: " + e.message;
     await stopLive('failed', msg);
   }
 }
@@ -3020,7 +3024,7 @@ async function onLiveMessage(ev){
   }
   const sc = m.serverContent;
   if (sc){
-    if (sc.interrupted){                                  // he talked over Atlas: stop playing at once
+    if (sc.interrupted){ // he talked over Atlas: stop playing at once
       for (const s of live.sources) try { s.stop(); } catch (e) {}
       live.sources = []; live.playAt = 0;
     }
@@ -3044,7 +3048,7 @@ async function onLiveMessage(ev){
     for (const fc of m.toolCall.functionCalls){
       const raw = await runTool(fc.name, fc.args || {});
       const out = raw && typeof raw === 'object' ? String(raw.text) : String(raw);
-      if (raw && raw.image && live.ws && live.ws.readyState === 1)    // show Gemini the screenshot
+      if (raw && raw.image && live.ws && live.ws.readyState === 1) // show Gemini the screenshot
         live.ws.send(JSON.stringify({ realtimeInput: { video: { data: raw.image, mimeType: 'image/jpeg' } } }));
       responses.push({ id: fc.id, name: fc.name, response: { result: out } });
     }
@@ -3093,15 +3097,15 @@ async function stopLive(why, detail){
   if (pendingConfirm) pendingConfirm(false);
   setModeUI();
   if (!wasOn) return;
-  if (why === 'restart'){ setStatus('Updating Live mode…'); return; }   // reconnecting with new instructions: keep music paused, mic stays with Live
+  if (why === 'restart'){ setStatus('Updating Live mode…'); return; } // reconnecting with new instructions: keep music paused, mic stays with Live
   if (live.musicWasPlaying){ live.musicWasPlaying = false; bridge('play').catch(() => {}); }
   // back to Standard mode: wake-word listening on again
   paused = false;
   if (S.listen) startListening(); else setStatus(listenLabel());
   const note = why === 'idle' ? 'Live mode switched off after 45 seconds of quiet.'
-    : why === 'failed' ? (detail || "Live mode couldn't connect.")
-    : why === 'closed' ? 'Live mode ended (' + (detail || 'connection closed') + ').'
-    : '';
+             : why === 'failed' ? (detail || "Live mode couldn't connect.")
+             : why === 'closed' ? 'Live mode ended (' + (detail || 'connection closed') + ').'
+             : '';
   if (note){ showWords(note, true); if (why === 'failed') speak(note); }
   setStatus(listenLabel());
 }
