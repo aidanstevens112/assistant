@@ -1297,6 +1297,7 @@ TOOLS.push({ name: 'send_email', description: 'Send an email from his personal G
   input_schema: { type: 'object', properties: { to: { type: 'string' }, subject: { type: 'string' }, body: { type: 'string' } }, required: ['to', 'subject', 'body'] } });
 TOOLS.push({ name: 'send_text', description: 'Send an iMessage/SMS text from his iPhone through Phone Link. "to" is a contact name or a phone number. "message" must be EXACTLY the words he said to send, word for word: do not rewrite, shorten, fix, or add anything, and there is no length limit. Set sign=true ONLY if he asks you to sign it as Atlas (adds "- Atlas" at the end). Set noPreview=true ONLY if he says "no preview" (then it sends right away); otherwise he sees the text and says yes first. One person per text; no group chats.',
   input_schema: { type: 'object', properties: { to: { type: 'string' }, message: { type: 'string' }, sign: { type: 'boolean' }, noPreview: { type: 'boolean' } }, required: ['to', 'message'] } });
+TOOLS.push({ name: 'repair_island', description: 'Repair his Dynamic Island: close it, rebuild it if needed, and start it again. Use for "fix/restart/repair my dynamic island".', input_schema: { type: 'object', properties: {} } });
 TOOLS.push({ name: 'find_speakers', description: 'List the Google speakers, Nest Hubs and Google TVs on his Wi-Fi by name.', input_schema: { type: 'object', properties: {} } });
 // set_timer now rings from the helper; it takes seconds as well as minutes
 for (const t of TOOLS) if (t.name === 'set_timer'){
@@ -1487,6 +1488,11 @@ async function homeTool(name, input){
       const d = await h('/text-send', { to: who.name, number: who.number, message: msg }, 60000);
       if (d.ok === false) return 'It did not send: ' + d.error;
       return 'Texted ' + who.name + (who.note || '') + '.';
+    }
+    case 'repair_island': {
+      const d = await h('/island-repair', {}, 8000);
+      if (d.ok === false) return d.error;
+      return 'Repairing the Dynamic Island now. It will close and come back in a few seconds (up to a minute if it needs a rebuild).';
     }
     case 'find_speakers': {
       setStatus('Looking for speakers…');
@@ -1809,6 +1815,8 @@ async function keepBotOn(){
   try { const st = await helper('/bot-status', {}, 5000); if (st && st.running === false){ dbg && dbg('discord bot was off, starting it'); await helper('/bot-on', {}, 20000); } } catch (e) {}
 }
 setTimeout(keepBotOn, 3000);
+// Repair the Dynamic Island every time Atlas starts (closes it, rebuilds if its code changed, starts it again)
+setTimeout(() => { helper('/island-repair', {}, 8000).then(d => dbg('island repair: ' + (d ? (d.ok ? 'started' : d.error) : 'helper not running'))).catch(() => {}); }, 4000);
 setInterval(keepBotOn, 120000);
 // Turn the Discord bot program on/off on this PC (through the Atlas helper)
 async function botPower(what){
