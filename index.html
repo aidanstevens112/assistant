@@ -221,10 +221,127 @@
   #srchIn:focus{border-color:var(--accent)}
 
   @media (max-width:800px){ main{flex-direction:column;gap:2vh} .right{width:min(80vw,50vh)} }
+
+  /* ---------- 4. FRESH LOOK (v60): vibrant colors, glass panels, status dock, batteries ---------- */
+  :root{
+    --bg:#060814; --panel:rgba(13,17,32,.92); --line:rgba(148,163,255,.18); --silver:#d8e0ec; --dim:#8590ad;
+    --cyan:#22d3ee; --violet:#8b5cf6; --pink:#ec4899; --amber:#f5b041; --ok:#34d399; --bad:#ff5a6e;
+    --grad:linear-gradient(115deg,#22d3ee 0%,#3fa9ff 30%,#8b5cf6 65%,#ec4899 100%);
+    --glass:rgba(12,16,32,.58);
+  }
+  /* slow-moving colored light behind everything (cheap: gradients + transforms only) */
+  #aurora{position:fixed;inset:-20%;z-index:0;pointer-events:none;overflow:hidden}
+  #aurora i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;opacity:.8;will-change:transform}
+  #aurora i:nth-child(1){left:-5%;top:5%;background:radial-gradient(circle,rgba(34,211,238,.32),transparent 62%);animation:drift1 26s ease-in-out infinite alternate}
+  #aurora i:nth-child(2){right:-10%;top:-10%;background:radial-gradient(circle,rgba(139,92,246,.34),transparent 62%);animation:drift2 32s ease-in-out infinite alternate}
+  #aurora i:nth-child(3){left:30%;bottom:-25%;background:radial-gradient(circle,rgba(236,72,153,.24),transparent 62%);animation:drift3 38s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(18vw,12vh) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-16vw,18vh) scale(.9)}}
+  @keyframes drift3{to{transform:translate(-12vw,-16vh) scale(1.2)}}
+  #bg,#shade{z-index:0}
+  #shade{background:radial-gradient(ellipse at 60% 45%,rgba(6,8,20,.05),rgba(6,8,20,.8) 75%)}
+  main{z-index:1}
+  .c{border-color:rgba(139,92,246,.45)}
+  .tl,.br{border-color:rgba(34,211,238,.55)}
+
+  #nameText{background:linear-gradient(100deg,#e9fbff 0%,#7dd3fc 30%,#a78bfa 62%,#f0abfc 100%);
+    -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 24px rgba(139,92,246,.25))}
+  .rule{height:2px;background:var(--grad);opacity:.7;border-radius:2px;width:70%}
+  #clock{font-size:clamp(20px,2.2vw,30px);color:#fff}
+  #status b{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+
+  /* glass surfaces */
+  #bubble,#confirm,#panel,.panel,#modeBtn,#dock,#batt{background:var(--glass);backdrop-filter:blur(14px) saturate(150%);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  #bubble{border-radius:18px}
+  #bubble::before{display:none}
+  .w.on{color:#fff;text-shadow:0 0 12px rgba(125,211,252,.35)}
+  #confirm{border-radius:16px;border-color:rgba(245,176,65,.6);box-shadow:0 0 34px rgba(245,176,65,.22)}
+  #confirm button{border-radius:999px}
+  #confirm button.yes{background:var(--grad);border:0;color:#fff}
+  #modeBtn{border-radius:999px;padding:9px 18px}
+  #modeBtn.live{border-color:var(--pink);box-shadow:0 0 22px rgba(236,72,153,.4)}
+  #modeBtn.live i{background:var(--pink);box-shadow:0 0 10px var(--pink)}
+  .hudIcon{border-radius:12px}
+  .hudIcon:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(139,92,246,.7))}
+  #playerBtn.on{color:var(--cyan);filter:drop-shadow(0 0 8px rgba(34,211,238,.7))}
+
+  /* settings */
+  .panel{border-radius:20px;width:min(640px,92vw);background:var(--panel)}
+  .panel h2{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600;letter-spacing:.3em}
+  .panel input[type=text],.panel input[type=password],.panel textarea,.panel select{background:rgba(6,8,20,.7);border-radius:10px;border-color:rgba(148,163,255,.22)}
+  .panel input:focus,.panel select:focus,.panel textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+  .panel button{border-radius:999px}
+  .panel button.primary{background:var(--grad);border:0;color:#fff}
+  #setTabs{gap:6px;border-bottom-color:rgba(148,163,255,.14)}
+  #setTabs button{border-radius:999px;padding:7px 12px;border:1px solid rgba(148,163,255,.14)}
+  #setTabs button.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 18px rgba(139,92,246,.35)}
+  #setFoot{background:#0c1020;border-radius:0 0 20px 20px}
+  input[type=range]{accent-color:var(--violet)}
+  input[type=checkbox]{accent-color:var(--violet);width:16px;height:16px}
+
+  /* player: bigger cover, smaller (still readable) lyrics */
+  #panel{border-radius:22px}
+  #panel::before,#panel::after{display:none}
+  .pHead b{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .np{gap:32px;padding:26px 28px 20px}
+  .art{width:clamp(210px,24vw,400px);border-radius:18px;border:0;
+    box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(139,92,246,.22)}
+  #npTitle{font-weight:500;font-size:clamp(22px,2.4vw,38px);color:#fff}
+  #npFill{background:var(--grad);box-shadow:0 0 12px rgba(139,92,246,.6);border-radius:3px}
+  #npBar{border-radius:3px}
+  .ctrls button{border-radius:999px;border-color:rgba(148,163,255,.25)}
+  .ctrls button:hover{border-color:var(--cyan)}
+  #npPlay{background:var(--grad);border:0;box-shadow:0 6px 22px rgba(139,92,246,.4)}
+  .pTabs button.on{border-bottom-color:transparent;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+    box-shadow:inset 0 -2px 0 var(--violet)}
+  #lyr{font-size:clamp(14px,1.15vw,18px);line-height:1.6;padding:14vh 0}
+  #lyr.plain{font-size:clamp(13px,1vw,16px)}
+  .ln.on{color:#fff;text-shadow:0 0 14px rgba(139,92,246,.6)}
+  .rowItem{border-radius:12px}
+  .rowItem:hover{background:rgba(139,92,246,.10);border-color:rgba(139,92,246,.3)}
+  .rowItem .k{color:var(--cyan)}
+  #srchIn{border-radius:12px}
+
+  /* status dock: is each part of Atlas on? click to switch */
+  #dock{position:fixed;z-index:20;left:22px;bottom:22px;display:flex;gap:6px;padding:7px;border-radius:999px}
+  .chip{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--dim);cursor:pointer;background:transparent;border:1px solid transparent;font-family:inherit;transition:all .2s}
+  .chip:hover{color:#fff;border-color:rgba(148,163,255,.3);background:rgba(148,163,255,.08)}
+  .chip i{width:8px;height:8px;border-radius:50%;background:#56607a}
+  .chip.on{color:#e7edf6}
+  .chip.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .chip.off i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  .chip.busy i{background:var(--amber);animation:blink .6s infinite}
+  .chip svg{width:14px;height:14px}
+  body.paneled #dock{left:auto;right:22px}
+
+  /* batteries card (iPhone-widget style) */
+  #batt{margin-top:26px;padding:14px 16px 12px;border-radius:20px;display:none;width:max-content;max-width:42vw}
+  #batt.show{display:block}
+  #battRow{display:flex;gap:16px;margin-top:10px}
+  .bat{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:54px}
+  .bat svg{width:54px;height:54px;display:block}
+  .bat .p{font-size:14px;color:#fff;font-weight:500}
+  .bat .n{font-size:10px;color:var(--dim);letter-spacing:.04em;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wakeBtn{border:0;border-radius:999px;background:var(--grad);box-shadow:0 10px 40px rgba(139,92,246,.45)}
+  #wake{background:rgba(6,8,20,.35);backdrop-filter:blur(3px)}
+
+  /* guide (Settings) */
+  #guideBody{font-size:13.5px;line-height:1.55;color:var(--silver)}
+  #guideBody h1{font-size:17px;margin:4px 0 10px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #guideBody h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin:18px 0 6px}
+  #guideBody ul{margin:4px 0;padding-left:18px}
+  #guideBody li{margin:3px 0}
+  #guideBody code{background:rgba(148,163,255,.12);padding:1px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+  #guideBody table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}
+  #guideBody td,#guideBody th{border-bottom:1px solid rgba(148,163,255,.14);padding:6px 6px;text-align:left}
+  #guideBody th{color:var(--dim);font-weight:500}
 </style>
 </head>
 <body>
   <!-- ---------- WHAT IS ON THE SCREEN ---------- -->
+  <div id="aurora"><i></i><i></i><i></i></div>
   <div id="bg"></div><div id="shade"></div>
   <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
   <div id="status" class="tag"><b></b>System online</div>
@@ -245,6 +362,7 @@
       <div class="rule"></div>
       <div id="clock">--:--</div>
       <div id="date" class="tag">----</div>
+      <div id="batt" title="Device batteries (from the Dynamic Island)"><div class="tag">Batteries</div><div id="battRow"></div></div>
     </div>
     <div class="right">
       <canvas id="ring" title="Click to hear the greeting again"></canvas>
@@ -283,6 +401,8 @@
     </div>
   </section>
 
+  <div id="dock" aria-label="Atlas status"></div>
+
   <div id="wake"><button id="wakeBtn">WAKE</button></div>
 
   <div id="settings">
@@ -296,6 +416,7 @@
         <button type="button" data-tab="brain">Brain</button>
         <button type="button" data-tab="connect">Apps</button>
         <button type="button" data-tab="look">Look</button>
+        <button type="button" data-tab="guide">Guide</button>
       </nav>
       <div id="setBody">
       <section class="sect" data-tab="general">
@@ -368,6 +489,13 @@
         <option value="20">20 seconds</option>
       </select>
       <div class="hint">Say "thanks" or "that's all" to end it early.</div>
+      <label for="sBarge">Interrupt Atlas while he's talking</label>
+      <select id="sBarge">
+        <option value="name">Say "Atlas ..." or "stop" / "wait"</option>
+        <option value="any">Any speech (best with headphones)</option>
+        <option value="off">Off</option>
+      </select>
+      <div class="hint">Talk over him and he stops and listens. Alt+2 also cuts him off.</div>
       </section>
       <section class="sect" data-tab="brain" hidden>
       <div class="sectHint">Which AI answers you. Your Gemini key stays on your PC, not here.</div>
@@ -403,6 +531,10 @@
         </label>
         <div class="hint">Off = Atlas only uses the YouTube Music app (faster). Atlas will tell you if you need to turn this on.</div>
       </details>
+      </section>
+      <section class="sect" data-tab="guide" hidden>
+      <div class="sectHint">Your Atlas guide: commands, shortcuts and how to fix things. It's read from your PC (atlas-reference.md), so it never goes online.</div>
+      <div id="guideBody"><div class="pMsg">Loading…</div></div>
       </section>
       <section class="sect" data-tab="look" hidden>
       <div class="sectHint">Background image.</div>
@@ -602,6 +734,7 @@ function speakBrowser(text, onBlocked){
 
 /* ---- Which voice to use: ElevenLabs if set up, otherwise the free Windows voice ---- */
 function speak(text, onBlocked){
+  nowSaying = String(text || '');
   pauseListening();
   const eng = S.voiceEngine || (S.useEl ? 'elevenlabs' : 'browser');
   if (eng === 'gemini'){
@@ -773,7 +906,7 @@ async function speakGemini(text){
   const said = String(text).replace(/[*_#`]+/g, '').slice(0, 1500);
   const d = await helper('/gemini-say', { text: said, voice: S.gVoice || 'Iapetus', style: VOICE_STYLE, lang: 'en-GB', duck: S.duckPct || 8 }, 45000);
   if (!d) throw new Error('the Atlas helper is not running');
-  if (myId !== speechId) return; // something newer is being said (the helper's next voice replaces this one)
+  if (myId !== speechId){ if (bargeKill === speechId) helper('/say-stop', {}, 2000).catch(() => {}); return; } // newer speech, or he talked over Atlas
   return playVoice(helperPlayer(d.seconds), said, {}, true);
 }
 // On startup, write the helper's Gemini status to the console (F12) to help with troubleshooting. Never shows the key.
@@ -832,8 +965,9 @@ function draw(){
 
   // slowly rotating segmented arc
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.18);
-  ctx.strokeStyle = 'rgba(63,169,255,.35)'; ctx.lineWidth = 2;
-  for (let i = 0; i < 3; i++){ ctx.beginPath(); ctx.arc(0, 0, R * 1.3, i * 2.094, i * 2.094 + 1.2); ctx.stroke(); }
+  ctx.lineWidth = 2;
+  const segCol = ['rgba(34,211,238,.45)', 'rgba(139,92,246,.45)', 'rgba(236,72,153,.40)'];
+  for (let i = 0; i < 3; i++){ ctx.strokeStyle = segCol[i]; ctx.beginPath(); ctx.arc(0, 0, R * 1.3, i * 2.094, i * 2.094 + 1.2); ctx.stroke(); }
   ctx.restore();
 
   // small orbiting circle that travels around the ring (faster while talking)
@@ -841,23 +975,24 @@ function draw(){
   const oR = R * 1.44;
   for (let k = 8; k >= 1; k--){ // fading trail behind it
     const ta = orbit - k * 0.035;
-    ctx.fillStyle = `rgba(63,169,255,${0.05 * (9 - k)})`;
+    ctx.fillStyle = `rgba(236,72,153,${0.05 * (9 - k)})`;
     ctx.beginPath(); ctx.arc(cx + Math.cos(ta) * oR, cy + Math.sin(ta) * oR, 3.5 - k * 0.25, 0, Math.PI * 2); ctx.fill();
   }
   const ox = cx + Math.cos(orbit) * oR, oy = cy + Math.sin(orbit) * oR;
-  ctx.shadowColor = '#3fa9ff'; ctx.shadowBlur = 14;
-  ctx.strokeStyle = 'rgba(160,215,255,.95)'; ctx.lineWidth = 1.6;
+  ctx.shadowColor = '#ec4899'; ctx.shadowBlur = 14;
+  ctx.strokeStyle = 'rgba(251,182,224,.95)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#3fa9ff'; ctx.beginPath(); ctx.arc(ox, oy, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ec4899'; ctx.beginPath(); ctx.arc(ox, oy, 2.4, 0, Math.PI * 2); ctx.fill();
   ctx.shadowBlur = 0;
 
   // soft glow in the middle (brighter while talking)
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.1);
-  g.addColorStop(0, `rgba(63,169,255,${0.10 + level * 0.30})`); g.addColorStop(1, 'rgba(63,169,255,0)');
+  g.addColorStop(0, `rgba(139,92,246,${0.12 + level * 0.32})`); g.addColorStop(0.55, `rgba(34,211,238,${0.05 + level * 0.12})`); g.addColorStop(1, 'rgba(34,211,238,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.1, 0, Math.PI * 2); ctx.fill();
 
   // the wavy rings: they ripple harder the louder "level" is
-  ctx.shadowColor = '#3fa9ff'; ctx.shadowBlur = 16;
+  ctx.shadowColor = '#8b5cf6'; ctx.shadowBlur = 16;
+  const ringCol = [[34,211,238], [63,169,255], [99,130,255], [139,92,246], [236,72,153]];   // cyan -> blue -> violet -> pink
   for (let k = 0; k < 5; k++){
     const amp = level * (1 - k * 0.13) * R * 0.22;
     ctx.beginPath();
@@ -866,13 +1001,14 @@ function draw(){
       const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
       a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = `rgba(${120 + k * 10},${195 + k * 8},255,${0.9 - k * 0.15})`;
+    const rc = ringCol[k];
+    ctx.strokeStyle = `rgba(${rc[0]},${rc[1]},${rc[2]},${0.92 - k * 0.12})`;
     ctx.lineWidth = Math.max(0.6, 2.2 - k * 0.35); ctx.stroke();
   }
   ctx.shadowBlur = 0;
 
   // drifting particle dots
-  ctx.fillStyle = 'rgba(150,205,255,.55)';
+  ctx.fillStyle = 'rgba(196,181,253,.55)';
   for (let i = 0; i < 90; i++){
     const a = i * 0.0698 + t * 0.05;
     const r = R * 1.18 + Math.sin(i * 12.9898 + t * 1.3) * R * (0.05 + level * 0.12);
@@ -908,7 +1044,7 @@ function openSettings(){
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
   $('sYtChrome').checked = !!S.ytChromeFallback;
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
-  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8);
+  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8); $('sBarge').value = S.bargeIn || 'name';
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; showDials();
   $('sRate').value = S.rate; $('rateVal').textContent = Number(S.rate).toFixed(2) + 'x';
@@ -923,7 +1059,7 @@ function readForm(){
   S.voice = $('sVoice').value; S.rate = Number($('sRate').value);
   S.voiceEngine = $('sVoiceEngine').value; S.gVoice = $('sGVoice').value; S.useEl = S.voiceEngine === 'elevenlabs'; S.elKey = $('sElKey').value.trim(); S.elVoice = $('sElVoice').value.trim();
   S.bgBright = Number($('sBgB').value);
-  S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value);
+  S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value); S.bargeIn = $('sBarge').value;
   S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
   S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
   S.ytChromeFallback = $('sYtChrome').checked;
@@ -936,6 +1072,7 @@ setTimeout(syncYtConfig, 2500);
 
 // ---- Settings tabs ----
 function showSetTab(tab){
+  if (tab === 'guide') loadGuide();
   document.querySelectorAll('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('#setBody .sect').forEach(sx => { sx.hidden = sx.dataset.tab !== tab; });
 }
@@ -1039,7 +1176,7 @@ $('sBg').onchange = e => {
    - Speaks the short answer back; long answers use the free voice.
    ===================================================================== */
 const statusEl = document.getElementById('status');
-function setStatus(txt){ statusEl.innerHTML = '<b></b>' + txt; }
+function setStatus(txt){ statusEl.innerHTML = '<b></b>' + txt; badgeForStatus(String(txt)); }
 
 function wakeName(){ return (S.wakeWord || S.assistantName || '').trim(); }
 
@@ -1093,8 +1230,8 @@ TOOLS.push({ name: 'control_music', description: 'Control whatever music is curr
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
 TOOLS.push({ name: 'show_player', description: 'Open or close the Atlas Player panel on his screen (now playing, album art, synced lyrics, his YouTube Music playlists and search).',
   input_schema: { type: 'object', properties: { open: { type: 'boolean' } }, required: ['open'] } });
-TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known). bot_on / bot_off turn the bot program itself on or off; bot_status says whether it is running.',
-  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status','bot_on','bot_off','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
+TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known). bot_on / bot_off turn the bot program itself on or off; bot_restart restarts it; bot_status says whether it is running.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status','bot_on','bot_off','bot_restart','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
 TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player for starting a SPECIFIC new song, artist, album, or playlist. Open YouTube Music (his YouTube Music for Desktop app), or search and play a specific track/playlist (include the artist when known, e.g. "Sunflower Post Malone"). NEVER use this to resume, unpause, continue, or play what is currently paused—use control_music(action="play") for resuming.',
   input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Specific song, artist, album, or playlist to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
 TOOLS.push({ name: 'music_library', description: "ONLY when he explicitly says 'Apple Music': play music in his Apple Music app (one of his playlists, or any song or album, include the artist when known), shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Otherwise use youtube_music. For pause/skip/volume use control_music.",
@@ -1103,6 +1240,23 @@ TOOLS.push({ name: 'open_app', description: 'Open a desktop app on his PC by nam
   input_schema: { type: 'object', properties: { name: { type: 'string', description: 'The app name as it appears in the Start menu' } }, required: ['name'] } });
 TOOLS.push({ name: 'move_window', description: 'Move a window to one of his monitors (left, middle, right, or main) and maximize it there. Works on windows the daddy\'s home protocol opened (canvas, claude, gmail) or any open window whose title contains the words given, e.g. "Discord", "YouTube", "Excel". Moves the whole window.',
   input_schema: { type: 'object', properties: { target: { type: 'string', description: 'canvas, claude, gmail, or words from the window title' }, screen: { type: 'string', enum: ['left','middle','right','main'] } }, required: ['target','screen'] } });
+async function arrangeWindows({ windows }){
+  try {
+    const d = await helper('/arrange', { windows: (windows || []).slice(0, 8) }, 20000);
+    if (!d) return "I can't arrange windows right now: the Atlas helper isn't running on this PC.";
+    let r = d.placed && d.placed.length ? 'Done: ' + d.placed.join('; ') + '.' : 'I didn\'t find any of those windows.';
+    if (d.missing && d.missing.length) r += ' Not open: ' + d.missing.join(', ') + '.';
+    return r;
+  } catch (e) { return e.message; }
+}
+TOOLS.push({ name: 'arrange_windows', description: 'Arrange several open windows across his monitors in one go (left, middle, right/laptop, or main), each full-screen or on the left/right/top/bottom half of that monitor. E.g. Excel full on the middle monitor and Chrome on the left half of the left monitor. For one window, move_window is fine.',
+  input_schema: { type: 'object', properties: { windows: { type: 'array', items: { type: 'object', properties: {
+    target: { type: 'string', description: 'Words from the window title or the program name, e.g. "Excel", "Access", "Canvas", "Chrome"' },
+    screen: { type: 'string', enum: ['left', 'middle', 'right', 'main'] },
+    pos: { type: 'string', enum: ['full', 'left', 'right', 'top', 'bottom'] } }, required: ['target', 'screen'] } } }, required: ['windows'] } });
+TOOLS.push({ name: 'system_status', description: 'Check which parts of Atlas are running right now: the helper, Dynamic Island, Discord bot, wake shortcuts, YouTube Music app and Phone Link. Use for "is everything working", "what\'s offline".', input_schema: { type: 'object', properties: {} } });
+TOOLS.push({ name: 'dynamic_island', description: 'Turn his Dynamic Island app on or off, or repair it (close, rebuild if needed, restart).', input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['on', 'off', 'repair'] } }, required: ['action'] } });
+TOOLS.push({ name: 'device_batteries', description: 'His device battery levels (iPhone, AirPods, AirPods Max, mouse, keyboard), read by the Dynamic Island.', input_schema: { type: 'object', properties: {} } });
 async function moveWindow({ target, screen }){
   try {
     const d = await helper('/move-window', { target, screen });
@@ -1410,6 +1564,7 @@ async function homeTool(name, input){
       try { d = await helper('/timer', { action: 'add', kind: 'timer', seconds: secs, label: label || nice + ' timer', voice: S.gVoice || 'Iapetus',
         say: label ? `Your ${label} timer is done.` : `Your ${nice} timer is done.` }, 45000); } catch (e) { d = null; }
       if (!d || d.ok === false) return setTimer({ minutes: secs / 60, label: label || 'Timer' }); // helper not ready: the old in-page timer
+      islandBadge('timer:' + (label || nice), label ? label.slice(0, 18) : 'Timer', 'amber', 0, secs);
       return `Timer set for ${nice}s${label ? ' (' + label + ')' : ''}. It will ring at ${d.due}, even if Atlas is in the background.`;
     }
     case 'set_alarm': {
@@ -1809,6 +1964,19 @@ async function youtubeMusic({ query, kind }){
   window.open(ytUrl(q), '_blank');
   return err ? `I opened the YouTube Music search, but couldn't press play myself: ${err.message}` : (q ? `Pulled up ${q} on YouTube Music. The Atlas helper isn't running, so press play yourself.` : 'YouTube Music is open.');
 }
+/* ---- YouTube Music library catalog (kept by the helper in yt-library-cache.json) ---- */
+async function syncYtLibrary(announce){
+  if (announce) setStatus('Reading your YouTube Music library…');
+  try {
+    const d = await helper('/yt-library', { action: announce ? 'refresh' : 'refresh-if-stale' }, 180000);
+    if (!d) return "The Atlas helper isn't running, so I can't read your library.";
+    if (!announce) return d;
+    return `Library synced. ${d.songs} songs across ${d.playlists} playlists, from ${d.artists} artists.`;
+  } catch (e) { return announce ? "I couldn't read your library: " + e.message : null; }
+}
+// once a day, quietly in the background (30 seconds after Atlas opens)
+setTimeout(() => { syncYtLibrary(false).then(d => { if (d && d.refreshed) dbg('yt library refreshed: ' + d.songs + ' songs'); }).catch(() => {}); }, 30000);
+
 /* ---- Discord music bot (runs on this PC, http://localhost:48725) ---- */
 const DISCORD_BOT = 'http://localhost:48725';
 async function discordBot(route, body){
@@ -1836,6 +2004,7 @@ async function discordMusic({ action, query }){
   if (action === 'bot_on') return botPower('on');
   if (action === 'bot_off') return botPower('off');
   if (action === 'bot_status') return botPower('status');
+  if (action === 'bot_restart') return botPower('restart');
   try {
     if (action === 'play'){
       if (!query) return 'Tell me what to play in Discord.';
@@ -1863,7 +2032,8 @@ setInterval(keepBotOn, 120000);
 // Turn the Discord bot program on/off on this PC (through the Atlas helper)
 async function botPower(what){
   try {
-    const d = await helper(what === 'on' ? '/bot-on' : what === 'off' ? '/bot-off' : '/bot-status', {}, 20000);
+    const d = await helper(what === 'on' ? '/bot-on' : what === 'off' ? '/bot-off' : what === 'restart' ? '/bot-restart' : '/bot-status', {}, 25000);
+    setTimeout(refreshHealth, 3000);
     if (!d) return "I can't reach the Atlas helper, so I can't switch the Discord bot.";
     if (what === 'status') return d.running ? 'The Discord bot is on.' : 'The Discord bot is off.';
     return d.message;
@@ -1876,7 +2046,16 @@ async function quickDiscord(text){
   // turning the bot itself on/off (through the Atlas helper)
   if (/\b(turn on|start|launch|boot up|wake up|open) (up )?(the |my )?discord (music )?bot\b|^discord bot on$/.test(t)) return await botPower('on');
   if (/\b(turn off|shut down|shutdown|kill|close|stop) (the |my )?discord (music )?bot\b|^discord bot off$/.test(t)) return await botPower('off');
-  if (/^is (the |my )?discord (music )?bot (on|running)$/.test(t)) return await botPower('status');
+  if (/^is (the |my )?discord (music )?bot (on|running|working|up)$|^discord bot status$/.test(t)) return await botPower('status');
+  if (/\b(restart|reboot|reset|refresh) (the |my )?discord (music )?bot\b|^discord bot restart$/.test(t)) return await botPower('restart');
+  if (/^(?:what(?:'s| is) (?:in |on )?(?:the )?(?:discord )?queue|(?:show|read)(?: me)? (?:the )?(?:discord )?queue|what(?:'s| is) (?:up )?next)\b/.test(t) || /^discord queue$/.test(t)){
+    try {
+      const d = await discordBot('/status');
+      if (!d.playing) return 'Nothing is playing in Discord.';
+      const next = (d.upNext || []);
+      return `Playing ${d.playing} in Discord.` + (next.length ? ` Up next: ${next.slice(0, 3).join(', ')}${next.length > 3 ? `, and ${next.length - 3} more` : ''}.` : ' Nothing else is queued.');
+    } catch (e) { return e.message; }
+  }
   const d = '(?: (?:in|on|to|through|for) (?:the )?discord| discord)';
   let m;
   if (/^(?:resume|unpause|continue|keep playing)\b/.test(t) || /^discord (?:resume|unpause|play)$/.test(t) || new RegExp('^(?:play|resume|unpause|continue)(?: what(?:\'s| is)(?: currently)? (?:playing|paused)|(?: the)? (?:music|song|track))?' + d + '$').test(t)) return await discordMusic({ action: 'resume' });
@@ -1895,6 +2074,8 @@ async function quickDiscord(text){
 // Anything that mentions "Apple Music" or resumes current playback is handled elsewhere.
 async function quickYouTube(text){
   const t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim());
+  // "reload / refresh / sync my YouTube Music library": re-read your playlists and songs (no AI needed)
+  if (/^(?:reload|refresh|sync|resync|update|rescan|re scan) (?:my |the )?(?:youtube music |yt music |music )?(?:library|catalog|songs|playlists)(?: on youtube music)?$/.test(t)) return await syncYtLibrary(true);
   if (/\bapple music\b/.test(t)) return null;
   if (RESUME_RE.test(t)) return null;
   // shuffle/repeat only exist for the Apple Music app
@@ -2015,6 +2196,10 @@ async function runTool(name, input){
     if (name === 'open_website') return await openWebsite(input);
     if (name === 'open_app') return await openApp(input);
     if (name === 'move_window') return await moveWindow(input);
+    if (name === 'arrange_windows') return await arrangeWindows(input);
+    if (name === 'system_status'){ const h = await refreshHealth(); return h ? healthSummary(h) : "The Atlas helper isn't running, so I can't check the other parts."; }
+    if (name === 'dynamic_island') return await islandPower(input.action);
+    if (name === 'device_batteries'){ const list = await refreshBatteries(); return list && list.length ? list.map(b => `${b.name} ${b.percent}%${b.charging ? ' (charging)' : ''}`).join(', ') : "I can't see any device batteries right now (the Dynamic Island needs to be running)."; }
     { const ht = await homeTool(name, input); if (ht !== null) return ht; }
     if (name === 'get_weather') return await getWeather(input);
     if (name === 'get_calendar_events') return await getCalendar(input);
@@ -2872,6 +3057,8 @@ function onHeard(transcript){
       }
     }
     awaitingCommand = false; inFollowUp = false; clearTimeout(awaitTimer);
+    // "Atlas, stop" said over his talking means stop talking (already done), not "stop the music"
+    if (Date.now() - bargeAt < 5000 && STOP_RE.test(r) && !r.replace(STOP_RE, '').trim()){ setStatus(listenLabel()); return; }
     if (r.length > 1) handleRequest(req);
     return;
   }
@@ -2897,10 +3084,14 @@ function startListening(){
   if (!S.listen || !Rec || !wakeName()){ stopListening(); return; }
   if (rec) return;
   rec = new Rec();
-  rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = false;
+  rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;   // interim = can cut Atlas off mid-word
   rec.onresult = e => {
     for (let k = e.resultIndex; k < e.results.length; k++){
-      if (e.results[k].isFinal){ const tr = e.results[k][0].transcript; dbg('heard: ' + tr); onHeard(tr); }
+      const res = e.results[k], tr = res[0].transcript;
+      if (paused){ if (!live.on) bargeCheck(tr, res.isFinal); continue; }   // Atlas is talking: only listen for an interruption
+      if (!res.isFinal) continue;
+      if (swallowFinal){ swallowFinal = false; dbg('heard (ignored after stop): ' + tr); continue; }
+      dbg('heard: ' + tr); onHeard(tr);
     }
   };
   rec.onstart = () => { recOn = true; dbg('mic on'); };
@@ -2913,7 +3104,7 @@ function startListening(){
   };
   rec.onend = () => { // the browser stops after silence; start again unless paused
     recOn = false;
-    if (rec && S.listen && !paused) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 300);
+    if (rec && S.listen && (!paused || bargeOn())) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 300);
   };
   try { rec.start(); recOn = true; } catch(e){}
 }
@@ -2933,6 +3124,7 @@ setInterval(() => {
     if (!pausedSince) pausedSince = Date.now();
     // stuck "talking" for over a minute with nothing actually playing: un-stick it
     if (Date.now() - pausedSince > 60000 && !speaking && !(synth && synth.speaking) && !pendingConfirm){ console.info('[atlas] listening was stuck paused; resuming'); resumeListening(); }
+    if (bargeOn() && rec && !recOn){ try { rec.start(); recOn = true; } catch (e) {} }
     return;
   }
   pausedSince = 0;
@@ -2945,7 +3137,65 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 // don't listen while it's talking, so it doesn't hear itself
-function pauseListening(){ paused = true; pausedSince = Date.now(); if (rec && recOn){ try { rec.abort(); } catch(e){} } }
+function pauseListening(){ paused = true; pausedSince = Date.now(); if (!bargeOn() && rec && recOn){ try { rec.abort(); } catch(e){} } }
+
+/* ---- Talking over Atlas (barge-in) ----
+   While Atlas talks the mic stays on. His own voice comes back through the speakers, so anything that
+   mostly matches what he's saying is ignored. "Atlas ..." or "stop" / "wait" cuts him off
+   (Settings > Listening can also allow any speech, which works best with headphones). */
+let nowSaying = '', bargeKill = -1, bargeAt = 0, swallowFinal = false, swallowTimer = null;
+function bargeOn(){ return (S.bargeIn || 'name') !== 'off' && !live.on && !live.connecting; }
+const STOP_RE = /^(?:ok(?:ay)? )?(?:stop|wait|hold on|hang on|shut up|be quiet|quiet|enough|that's enough|thats enough|pause|never mind|nevermind|cancel|no stop|alright alright|okay okay|ok ok)\b/;
+function echoShare(t){
+  const said = new Set(normalize(nowSaying).split(' ').filter(Boolean));
+  const ws = normalize(t).split(' ').filter(Boolean);
+  if (!ws.length) return 1;
+  return ws.filter(x => said.has(x)).length / ws.length;
+}
+function bargeStop(why){
+  speechId++; bargeKill = speechId; bargeAt = Date.now();                       // anything still being prepared to say is dropped
+  if (synth) synth.cancel();
+  if (currentAudio){ try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
+  helper('/say-stop', {}, 2000).catch(() => {});
+  speaking = false; nowSaying = ''; followUpNext = false;
+  resumeListening();
+  beep(660, 90);
+  dbg('barge-in: ' + why);
+}
+function bargeCheck(transcript, isFinal){
+  if (!bargeOn() || !nowSaying) return;
+  const t = normalize(transcript), w = normalize(wakeName());
+  if (!t) return;
+  const echo = echoShare(t);
+  if (echo >= 0.6) return;                                 // that's Atlas's own voice coming back through the mic
+  // answering his own yes/no question
+  if (pendingConfirm){
+    if (!isFinal) return;
+    const yn = yesNo(w && t.startsWith(w) ? t.slice(w.length) : t);
+    if (yn !== null){ const pc = pendingConfirm; bargeStop('confirm'); pc(yn); }
+    return;
+  }
+  const named = w && (t === w || t.startsWith(w + ' ') || t.startsWith('hey ' + w));
+  const rest = named ? t.slice(t.indexOf(w) + w.length).trim() : '';
+  if (named && STOP_RE.test(rest || 'stop') && !rest.replace(STOP_RE, '').trim()){   // "Atlas" / "Atlas, stop"
+    bargeStop('name');
+    awaitingCommand = true; inFollowUp = false; setStatus('Listening…'); energy = 1;
+    clearTimeout(awaitTimer); awaitTimer = setTimeout(() => { awaitingCommand = false; setStatus(listenLabel()); }, 9000);
+    return;
+  }
+  if (named){                                              // "Atlas, what's the weather" over his talking
+    if (!isFinal){ bargeStop('name+request'); awaitingCommand = true; inFollowUp = false; setStatus('Listening…'); return; }  // the final words arrive next
+    bargeStop('name+request'); awaitingCommand = true; onHeard(transcript); return;
+  }
+  if (STOP_RE.test(t)){                                    // "stop", "wait", "hold on"
+    bargeStop('stop'); swallowNext(); setStatus('Stopped'); setTimeout(() => setStatus(listenLabel()), 1500);
+    return;
+  }
+  if ((S.bargeIn || 'name') === 'any' && isFinal && t.split(' ').length >= 3 && echo < 0.3){
+    bargeStop('any'); awaitingCommand = true; onHeard(transcript);
+  }
+}
+function swallowNext(){ swallowFinal = true; clearTimeout(swallowTimer); swallowTimer = setTimeout(() => { swallowFinal = false; }, 4000); }
 function resumeListening(){
   paused = false;
   if (pendingConfirm) setTimeout(() => { beep(880, 140); setStatus('Say yes or no'); }, 350); // "your turn": answer now
@@ -3231,6 +3481,170 @@ setModeUI();
 /* ---- On startup: greet out loud. If sound is blocked, show WAKE. ---- */
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 voicesReady().then(() => setTimeout(() => { startListening(); speak(greetingText(), showWake); }, 600));
+
+/* =====================================================================
+   v60: STATUS DOCK, BATTERIES, ISLAND BADGES, HEALTH CHECK, GUIDE
+   ===================================================================== */
+
+/* ---- Island badges: short statuses on the Dynamic Island ("Listening", "Thinking", timers) ---- */
+var lastBadgeState = '';   // var (not let): setStatus runs before this line during startup
+function islandBadge(id, text, color, ttl, countdown){
+  const q = 'id=' + encodeURIComponent(id) + '&text=' + encodeURIComponent(text || '') + '&color=' + encodeURIComponent(color || '') +
+            '&ttl=' + (ttl || 0) + (countdown ? '&countdown=' + Math.round(countdown) : '');
+  islandPost('/badge?' + q).catch(() => {});
+}
+function islandBadgeClear(id){ islandPost('/badge-clear' + (id ? '?id=' + encodeURIComponent(id) : '')).catch(() => {}); }
+function badgeForStatus(txt){
+  let st = '';
+  if (/^Listening…/.test(txt)) st = 'listen';
+  else if (/^Thinking…|^Finding it|^Sending it|^Setting timer|^Checking|^Pulling your/.test(txt)) st = 'think';
+  else if (/^Say yes or no/.test(txt)) st = 'confirm';
+  if (st === lastBadgeState) return;
+  lastBadgeState = st;
+  if (st === 'listen') { islandBadgeClear('think'); islandBadge('listen', 'Listening', 'cyan', 9); }
+  else if (st === 'think') { islandBadgeClear('listen'); islandBadge('think', 'Thinking', 'purple', 25); }
+  else if (st === 'confirm') islandBadge('confirm', 'Say yes or no', 'amber', 30);
+  else { islandBadgeClear('listen'); islandBadgeClear('think'); islandBadgeClear('confirm'); }
+}
+
+/* ---- Health: is each part of Atlas running? (one pass, every 20 seconds) ---- */
+const DOCK = [
+  { id: 'helper', label: 'Helper', tip: 'The Atlas helper on this PC (runs commands, music, files)' },
+  { id: 'island', label: 'Island', tip: 'Dynamic Island: click to turn on/off' },
+  { id: 'bot', label: 'Discord', tip: 'Discord music bot: click to turn on/off' },
+  { id: 'ytmd', label: 'YT Music', tip: 'YouTube Music app: click to open it' },
+  { id: 'phoneLink', label: 'Phone', tip: 'Phone Link (texts + iPhone): click to open it' }
+];
+let health = null, healthWarned = false;
+function buildDock(){
+  const d = P('dock'); d.innerHTML = '';
+  for (const it of DOCK){
+    const b = document.createElement('button');
+    b.className = 'chip'; b.id = 'chip-' + it.id; b.title = it.tip; b.type = 'button';
+    b.innerHTML = '<i></i>' + it.label;
+    b.onclick = () => dockClick(it.id);
+    d.appendChild(b);
+  }
+}
+async function refreshHealth(){
+  let h = null;
+  try { h = await helper('/health', {}, 8000); } catch (e) { h = null; }
+  health = h;
+  const set = (id, state) => { const c = P('chip-' + id); if (c){ c.classList.remove('on', 'off', 'busy'); if (state) c.classList.add(state); } };
+  if (!h){ set('helper', 'off'); ['island', 'bot', 'ytmd', 'phoneLink'].forEach(k => set(k, '')); }
+  else {
+    set('helper', 'on');
+    set('island', h.island && h.island.ok ? 'on' : 'off');
+    set('bot', h.bot && h.bot.ok ? 'on' : h.bot && h.bot.running ? 'busy' : 'off');
+    set('ytmd', h.ytmd && h.ytmd.ok ? 'on' : 'off');
+    set('phoneLink', h.phoneLink && h.phoneLink.ok ? 'on' : 'off');
+  }
+  if (!healthWarned){        // first check after Atlas opens: say clearly if something is off
+    healthWarned = true;
+    const down = !h ? ['the helper'] : [h.island && !h.island.ok ? 'the Dynamic Island' : null, h.bot && !h.bot.running ? 'the Discord bot' : null, h.wake && !h.wake.ok ? 'the wake shortcuts' : null].filter(Boolean);
+    if (down.length){ dbg('health: offline ' + down.join(', ')); setStatus('Heads up: ' + down.join(', ') + (down.length > 1 ? ' are' : ' is') + ' off'); setTimeout(() => setStatus(listenLabel()), 7000); }
+  }
+  if (h && h.bot && !h.bot.running && health) islandBadge('bot', 'Discord bot off', 'red', 6);
+  return h;
+}
+function healthSummary(h){
+  const p = [];
+  p.push('Helper on');
+  p.push('Dynamic Island ' + (h.island.ok ? 'on' : 'off'));
+  p.push('Discord bot ' + (h.bot.ok ? 'on' : h.bot.running ? 'starting' : 'off'));
+  p.push('wake shortcuts ' + (h.wake.ok ? 'on' : 'off'));
+  p.push('YouTube Music app ' + (h.ytmd.ok ? 'open' : 'closed'));
+  p.push('Phone Link ' + (h.phoneLink.ok ? 'open' : 'closed'));
+  return p.join(', ') + '.';
+}
+async function islandPower(action){
+  try {
+    const path = action === 'off' ? '/island-off' : action === 'repair' ? '/island-repair' : '/island-on';
+    const d = await helper(path, {}, 20000);
+    if (!d) return "The Atlas helper isn't running.";
+    setTimeout(refreshHealth, 2500); setTimeout(refreshBatteries, 6000);
+    return d.message || (action === 'repair' ? 'Repairing the Dynamic Island now.' : 'Done.');
+  } catch (e) { return e.message; }
+}
+async function dockClick(id){
+  const c = P('chip-' + id); if (c){ c.classList.remove('on', 'off'); c.classList.add('busy'); }
+  try {
+    if (id === 'island') showWords(await islandPower(health && health.island && health.island.ok ? 'off' : 'on'), true);
+    else if (id === 'bot') showWords(await botPower(health && health.bot && health.bot.running ? 'off' : 'on'), true);
+    else if (id === 'ytmd') await helper('/yt-show', {}, 30000);
+    else if (id === 'phoneLink') await helper('/open-app', { name: 'Phone Link' }, 10000);
+  } catch (e) { showWords(e.message, true); }
+  setTimeout(refreshHealth, 1500); setTimeout(refreshHealth, 6000);
+}
+buildDock();
+setTimeout(refreshHealth, 1200);
+setInterval(refreshHealth, 20000);
+
+/* ---- Batteries (iPhone, AirPods, AirPods Max, mouse, keyboard), from the Dynamic Island ---- */
+const BAT_ICON = {
+  iphone: '<rect x="20" y="15" width="14" height="24" rx="3"/><path d="M25 35.5h4"/>',
+  airpods: '<path d="M22 17a4 4 0 0 0-4 4v4a4 4 0 0 0 4 4v8"/><path d="M32 17a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4v8"/>',
+  airpodsmax: '<path d="M17 30v-4a10 10 0 0 1 20 0v4"/><rect x="15" y="29" width="6" height="9" rx="2"/><rect x="33" y="29" width="6" height="9" rx="2"/>',
+  mouse: '<rect x="20" y="15" width="14" height="24" rx="7"/><path d="M27 15v7"/>',
+  keyboard: '<rect x="14" y="20" width="26" height="15" rx="3"/><path d="M18 25h2M23 25h2M28 25h2M33 25h2M20 30h14"/>',
+  other: '<rect x="16" y="21" width="20" height="12" rx="2"/><path d="M38 25v4"/>'
+};
+function batColor(p, ch){ return ch ? '#34d399' : p < 0 ? '#56607a' : p <= 20 ? '#ff5a6e' : p <= 40 ? '#f5b041' : '#34d399'; }
+function batRing(b){
+  const p = Math.max(0, Math.min(100, b.percent)), r = 23, c = 2 * Math.PI * r, col = batColor(b.percent, b.charging);
+  const icon = b.charging ? '<path d="M28 15l-7 13h6l-2 11 8-14h-6l1-10z" fill="#34d399" stroke="none"/>' : (BAT_ICON[b.kind] || BAT_ICON.other);
+  return `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.12)" stroke-width="4"/>` +
+    `<circle cx="27" cy="27" r="${r}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 27 27)" style="filter:drop-shadow(0 0 4px ${col})"/>` +
+    `<g fill="none" stroke="#e8eef6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</g></svg>`;
+}
+const batShort = b => b.kind === 'iphone' ? 'iPhone' : b.kind === 'airpodsmax' ? 'AirPods Max' : b.kind === 'airpods' ? (b.name.length <= 14 ? b.name : 'AirPods') : b.name;
+async function refreshBatteries(){
+  let list = null;
+  try { const r = await islandGet('/batteries'); if (r.ok) list = (await r.json()).devices || []; } catch (e) { list = null; }
+  const box = P('batt');
+  if (!list || !list.length){ box.classList.remove('show'); return list; }
+  P('battRow').innerHTML = list.map(b => {
+    const tip = b.name + ': ' + (b.percent >= 0 ? b.percent + '%' : 'unknown') + (b.charging ? ' (charging)' : '') +
+      (b.left != null || b.right != null ? ` · L ${b.left ?? '--'}% R ${b.right ?? '--'}%` + (b.case != null ? ` Case ${b.case}%` : '') : '');
+    return `<div class="bat" title="${esc(tip)}">${batRing(b)}<div class="p">${b.percent >= 0 ? b.percent + '%' : '--'}</div><div class="n">${esc(batShort(b))}</div></div>`;
+  }).join('');
+  box.classList.add('show');
+  return list;
+}
+setTimeout(refreshBatteries, 2000);
+setInterval(refreshBatteries, 60000);
+
+/* ---- Guide (Settings > Guide): read from atlas-reference.md on this PC ---- */
+function mdToHtml(md){
+  const lines = String(md).replace(/\r/g, '').split('\n'); let html = '', inList = false, table = [];
+  const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  const flushTable = () => {
+    if (!table.length) return;
+    const rows = table.filter(r => !/^\|\s*-/.test(r)).map(r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+    html += '<table>' + rows.map((r, i) => '<tr>' + r.map(c => i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join('') + '</tr>').join('') + '</table>';
+    table = [];
+  };
+  for (const raw of lines){
+    const l = raw.trimEnd();
+    if (/^\|/.test(l)){ if (inList){ html += '</ul>'; inList = false; } table.push(l); continue; }
+    flushTable();
+    if (/^- /.test(l)){ if (!inList){ html += '<ul>'; inList = true; } html += '<li>' + inline(l.slice(2)) + '</li>'; continue; }
+    if (inList && /^\s{2,}\S/.test(raw)){ html = html.replace(/<\/li>$/, '<br>' + inline(l.trim()) + '</li>'); continue; }
+    if (inList){ html += '</ul>'; inList = false; }
+    if (/^# /.test(l)) html += '<h1>' + inline(l.slice(2)) + '</h1>';
+    else if (/^## /.test(l)) html += '<h2>' + inline(l.slice(3)) + '</h2>';
+    else if (l.trim()) html += '<p>' + inline(l) + '</p>';
+  }
+  flushTable(); if (inList) html += '</ul>';
+  return html;
+}
+async function loadGuide(){
+  const box = P('guideBody');
+  try {
+    const d = await helper('/reference', {}, 8000);
+    box.innerHTML = d ? mdToHtml(d.text) : '<div class="pMsg">The Atlas helper isn\'t running, so the guide can\'t be read.</div>';
+  } catch (e) { box.innerHTML = '<div class="pMsg">' + esc(e.message) + '</div>'; }
+}
 </script>
 </body>
 </html>
