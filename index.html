@@ -224,28 +224,28 @@
 
   /* ---------- 4. FRESH LOOK (v60): vibrant colors, glass panels, status dock, batteries ---------- */
   :root{
-    --bg:#060814; --panel:rgba(13,17,32,.92); --line:rgba(148,163,255,.18); --silver:#d8e0ec; --dim:#8590ad;
-    --cyan:#22d3ee; --violet:#8b5cf6; --pink:#ec4899; --amber:#f5b041; --ok:#34d399; --bad:#ff5a6e;
-    --grad:linear-gradient(115deg,#22d3ee 0%,#3fa9ff 30%,#8b5cf6 65%,#ec4899 100%);
+    --bg:#060814; --panel:rgba(13,17,32,.92); --line:rgba(110,185,255,.18); --silver:#d8e0ec; --dim:#8590ad;
+    --cyan:#00e5ff; --violet:#2979ff; --pink:#00e5ff; --amber:#f5b041; --ok:#34d399; --bad:#ff5a6e;
+    --grad:linear-gradient(115deg,#00e5ff 0%,#2b9bff 45%,#2979ff 75%,#1a4dff 100%);
     --glass:rgba(12,16,32,.58);
   }
   /* slow-moving colored light behind everything (cheap: gradients + transforms only) */
   #aurora{position:fixed;inset:-20%;z-index:0;pointer-events:none;overflow:hidden}
   #aurora i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;opacity:.8;will-change:transform}
-  #aurora i:nth-child(1){left:-5%;top:5%;background:radial-gradient(circle,rgba(34,211,238,.32),transparent 62%);animation:drift1 26s ease-in-out infinite alternate}
-  #aurora i:nth-child(2){right:-10%;top:-10%;background:radial-gradient(circle,rgba(139,92,246,.34),transparent 62%);animation:drift2 32s ease-in-out infinite alternate}
-  #aurora i:nth-child(3){left:30%;bottom:-25%;background:radial-gradient(circle,rgba(236,72,153,.24),transparent 62%);animation:drift3 38s ease-in-out infinite alternate}
+  #aurora i:nth-child(1){left:-5%;top:5%;background:radial-gradient(circle,rgba(0,229,255,.32),transparent 62%);animation:drift1 26s ease-in-out infinite alternate}
+  #aurora i:nth-child(2){right:-10%;top:-10%;background:radial-gradient(circle,rgba(41,121,255,.34),transparent 62%);animation:drift2 32s ease-in-out infinite alternate}
+  #aurora i:nth-child(3){left:30%;bottom:-25%;background:radial-gradient(circle,rgba(0,229,255,.24),transparent 62%);animation:drift3 38s ease-in-out infinite alternate}
   @keyframes drift1{to{transform:translate(18vw,12vh) scale(1.15)}}
   @keyframes drift2{to{transform:translate(-16vw,18vh) scale(.9)}}
   @keyframes drift3{to{transform:translate(-12vw,-16vh) scale(1.2)}}
   #bg,#shade{z-index:0}
   #shade{background:radial-gradient(ellipse at 60% 45%,rgba(6,8,20,.05),rgba(6,8,20,.8) 75%)}
   main{z-index:1}
-  .c{border-color:rgba(139,92,246,.45)}
-  .tl,.br{border-color:rgba(34,211,238,.55)}
+  .c{border-color:rgba(41,121,255,.45)}
+  .tl,.br{border-color:rgba(0,229,255,.55)}
 
-  #nameText{background:linear-gradient(100deg,#e9fbff 0%,#7dd3fc 30%,#a78bfa 62%,#f0abfc 100%);
-    -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 24px rgba(139,92,246,.25))}
+  #nameText{background:linear-gradient(100deg,#ffffff 0%,#c8f6ff 28%,#00e5ff 60%,#2979ff 100%);
+    -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 18px rgba(0,229,255,.35)) drop-shadow(0 0 40px rgba(41,121,255,.25))}
   .rule{height:2px;background:var(--grad);opacity:.7;border-radius:2px;width:70%}
   #clock{font-size:clamp(20px,2.2vw,30px);color:#fff}
   #status b{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
@@ -260,22 +260,22 @@
   #confirm button{border-radius:999px}
   #confirm button.yes{background:var(--grad);border:0;color:#fff}
   #modeBtn{border-radius:999px;padding:9px 18px}
-  #modeBtn.live{border-color:var(--pink);box-shadow:0 0 22px rgba(236,72,153,.4)}
+  #modeBtn.live{border-color:var(--pink);box-shadow:0 0 22px rgba(0,229,255,.4)}
   #modeBtn.live i{background:var(--pink);box-shadow:0 0 10px var(--pink)}
   .hudIcon{border-radius:12px}
-  .hudIcon:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(139,92,246,.7))}
-  #playerBtn.on{color:var(--cyan);filter:drop-shadow(0 0 8px rgba(34,211,238,.7))}
+  .hudIcon:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(41,121,255,.7))}
+  #playerBtn.on{color:var(--cyan);filter:drop-shadow(0 0 8px rgba(0,229,255,.7))}
 
   /* settings */
   .panel{border-radius:20px;width:min(640px,92vw);background:var(--panel)}
   .panel h2{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600;letter-spacing:.3em}
-  .panel input[type=text],.panel input[type=password],.panel textarea,.panel select{background:rgba(6,8,20,.7);border-radius:10px;border-color:rgba(148,163,255,.22)}
-  .panel input:focus,.panel select:focus,.panel textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+  .panel input[type=text],.panel input[type=password],.panel textarea,.panel select{background:rgba(6,8,20,.7);border-radius:10px;border-color:rgba(110,185,255,.22)}
+  .panel input:focus,.panel select:focus,.panel textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(41,121,255,.18)}
   .panel button{border-radius:999px}
   .panel button.primary{background:var(--grad);border:0;color:#fff}
-  #setTabs{gap:6px;border-bottom-color:rgba(148,163,255,.14)}
-  #setTabs button{border-radius:999px;padding:7px 12px;border:1px solid rgba(148,163,255,.14)}
-  #setTabs button.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 18px rgba(139,92,246,.35)}
+  #setTabs{gap:6px;border-bottom-color:rgba(110,185,255,.14)}
+  #setTabs button{border-radius:999px;padding:7px 12px;border:1px solid rgba(110,185,255,.14)}
+  #setTabs button.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 18px rgba(41,121,255,.35)}
   #setFoot{background:#0c1020;border-radius:0 0 20px 20px}
   input[type=range]{accent-color:var(--violet)}
   input[type=checkbox]{accent-color:var(--violet);width:16px;height:16px}
@@ -286,24 +286,24 @@
   .pHead b{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
   .np{gap:32px;padding:26px 28px 20px}
   .art{width:clamp(210px,24vw,400px);border-radius:18px;border:0;
-    box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(139,92,246,.22)}
+    box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(41,121,255,.22)}
   #npTitle{font-weight:500;font-size:clamp(22px,2.4vw,38px);color:#fff}
-  #npFill{background:var(--grad);box-shadow:0 0 12px rgba(139,92,246,.6);border-radius:3px}
+  #npFill{background:var(--grad);box-shadow:0 0 12px rgba(41,121,255,.6);border-radius:3px}
   #npBar{border-radius:3px}
-  .ctrls button{border-radius:999px;border-color:rgba(148,163,255,.25);width:44px;height:44px;padding:0;
+  .ctrls button{border-radius:999px;border-color:rgba(110,185,255,.25);width:44px;height:44px;padding:0;
     display:inline-flex;align-items:center;justify-content:center;line-height:0}
   .ctrls button svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   #npPlay{width:58px;height:58px}
   #npPlay svg{width:22px;height:22px}
   .ctrls button:hover{border-color:var(--cyan)}
-  #npPlay{background:var(--grad);border:0;box-shadow:0 6px 22px rgba(139,92,246,.4)}
+  #npPlay{background:var(--grad);border:0;box-shadow:0 6px 22px rgba(41,121,255,.4)}
   .pTabs button.on{border-bottom-color:transparent;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
     box-shadow:inset 0 -2px 0 var(--violet)}
   #lyr{font-size:clamp(14px,1.15vw,18px);line-height:1.6;padding:14vh 0}
   #lyr.plain{font-size:clamp(13px,1vw,16px)}
-  .ln.on{color:#fff;text-shadow:0 0 14px rgba(139,92,246,.6)}
+  .ln.on{color:#fff;text-shadow:0 0 14px rgba(41,121,255,.6)}
   .rowItem{border-radius:12px}
-  .rowItem:hover{background:rgba(139,92,246,.10);border-color:rgba(139,92,246,.3)}
+  .rowItem:hover{background:rgba(41,121,255,.10);border-color:rgba(41,121,255,.3)}
   .rowItem .k{color:var(--cyan)}
   #srchIn{border-radius:12px}
 
@@ -313,7 +313,7 @@
   #sysDock .chip{border:1px solid var(--line);background:rgba(10,14,26,.6)}
   .chip{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:11px;letter-spacing:.12em;
     text-transform:uppercase;color:var(--dim);cursor:pointer;background:transparent;border:1px solid transparent;font-family:inherit;transition:all .2s}
-  .chip:hover{color:#fff;border-color:rgba(148,163,255,.3);background:rgba(148,163,255,.08)}
+  .chip:hover{color:#fff;border-color:rgba(110,185,255,.3);background:rgba(110,185,255,.08)}
   .chip i{width:8px;height:8px;border-radius:50%;background:#56607a}
   .chip.on{color:#e7edf6}
   .chip.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
@@ -330,7 +330,7 @@
   .bat svg{width:36px;height:36px;display:block}
   .bat .p{font-size:11.5px;color:#fff;font-weight:500}
   .bat .n{font-size:9px;color:var(--dim);letter-spacing:.04em;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #wakeBtn{border:0;border-radius:999px;background:var(--grad);box-shadow:0 10px 40px rgba(139,92,246,.45)}
+  #wakeBtn{border:0;border-radius:999px;background:var(--grad);box-shadow:0 10px 40px rgba(41,121,255,.45)}
   #wake{background:rgba(6,8,20,.35);backdrop-filter:blur(3px)}
 
   /* guide (Settings) */
@@ -339,9 +339,9 @@
   #guideBody h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin:18px 0 6px}
   #guideBody ul{margin:4px 0;padding-left:18px}
   #guideBody li{margin:3px 0}
-  #guideBody code{background:rgba(148,163,255,.12);padding:1px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+  #guideBody code{background:rgba(110,185,255,.12);padding:1px 6px;border-radius:6px;font-size:12px;word-break:break-all}
   #guideBody table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}
-  #guideBody td,#guideBody th{border-bottom:1px solid rgba(148,163,255,.14);padding:6px 6px;text-align:left}
+  #guideBody td,#guideBody th{border-bottom:1px solid rgba(110,185,255,.14);padding:6px 6px;text-align:left}
   #guideBody th{color:var(--dim);font-weight:500}
   /* ---- PHONE MODE (iPhone / Android): a chat with Atlas. Type by default, mic when you want ---- */
   #phoneUI{display:none}
@@ -365,7 +365,7 @@
   #phVoice.on{border-color:var(--cyan);color:#fff}
   #phLog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0 10px;-webkit-overflow-scrolling:touch}
   .phMsg{max-width:86%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.38;white-space:pre-wrap;overflow-wrap:anywhere}
-  .phMsg.me{align-self:flex-end;background:rgba(124,140,255,.3);border:1px solid rgba(148,163,255,.4);color:#fff}
+  .phMsg.me{align-self:flex-end;background:rgba(41,121,255,.32);border:1px solid rgba(110,185,255,.4);color:#fff}
   .phMsg.atlas{align-self:flex-start;background:rgba(12,16,30,.78);border:1px solid var(--line);color:#e7edf6}
   #phForm{display:flex;gap:8px;align-items:center}
   #phIn{flex:1;min-width:0;font-size:16px;padding:11px 15px;border-radius:999px;background:rgba(10,14,26,.88);color:#fff;border:1px solid var(--line);outline:none}
@@ -1042,19 +1042,29 @@ window.addEventListener('resize', sizeCanvas); sizeCanvas();
 try { new ResizeObserver(() => sizeCanvas()).observe(cv); } catch (e) {}   // layout changed (phone mode, panels): keep the ring centered
 
 let lastDraw = 0;
+// The ring. Smooth version: moves by real time (not per frame), draws every screen refresh (max ~60 a second),
+// and makes its glow with a wide faint line under a thin bright one (much cheaper than canvas blur).
+// Colors: Atlas's original black / blue / white, in neon (JARVIS style).
+const NEON = {
+  rings: [[235,252,255], [0,229,255], [56,189,255], [41,121,255], [26,77,255]],   // white -> cyan -> electric blue -> deep blue
+  arcs: ['rgba(0,229,255,.55)', 'rgba(41,121,255,.55)', 'rgba(235,252,255,.35)'],
+  dot: '#00e5ff', dotRing: 'rgba(225,250,255,.95)', trail: '0,229,255',
+  glowIn: '41,121,255', glowOut: '0,229,255', particles: 'rgba(160,235,255,.6)', guide: 'rgba(120,190,255,.16)'
+};
 function draw(ts){
   requestAnimationFrame(draw);
-  // save CPU: about 24 frames a second while idle, full speed only while talking (Chrome pauses this when hidden)
-  if (!speaking && energy < 0.2 && ts - lastDraw < 41) return;
+  if (ts - lastDraw < 15) return;                 // fast monitors: still about 60 a second
+  const dt = Math.min(0.05, (ts - (lastDraw || ts)) / 1000) || 0.016;
   lastDraw = ts;
+  const f = dt * 60;                               // 1.0 at 60 frames a second
   const w = cv.clientWidth, h = cv.clientHeight, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.30;
-  t += 0.016; energy *= 0.93;
+  t += dt; energy *= Math.pow(0.93, f);
   const target = speaking ? Math.max(energy, 0.22 + 0.12 * Math.abs(Math.sin(t * 6.5))) : 0.05 + 0.03 * Math.sin(t * 1.4);
-  level += (target - level) * 0.12;
+  level += (target - level) * (1 - Math.pow(0.88, f));
   ctx.clearRect(0, 0, w, h);
 
   // faint outer guide rings + tick marks
-  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(160,175,190,.16)';
+  ctx.lineWidth = 1; ctx.strokeStyle = NEON.guide;
   ctx.beginPath(); ctx.arc(cx, cy, R * 1.58, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.arc(cx, cy, R * 1.44, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   for (let i = 0; i < 4; i++){
@@ -1065,54 +1075,57 @@ function draw(ts){
 
   // slowly rotating segmented arc
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.18);
-  ctx.lineWidth = 2;
-  const segCol = ['rgba(34,211,238,.45)', 'rgba(139,92,246,.45)', 'rgba(236,72,153,.40)'];
-  for (let i = 0; i < 3; i++){ ctx.strokeStyle = segCol[i]; ctx.beginPath(); ctx.arc(0, 0, R * 1.3, i * 2.094, i * 2.094 + 1.2); ctx.stroke(); }
+  for (let i = 0; i < 3; i++){
+    ctx.strokeStyle = NEON.arcs[i];
+    ctx.lineWidth = 6; ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(0, 0, R * 1.3, i * 2.094, i * 2.094 + 1.2); ctx.stroke();
+    ctx.lineWidth = 2; ctx.globalAlpha = 1;    ctx.beginPath(); ctx.arc(0, 0, R * 1.3, i * 2.094, i * 2.094 + 1.2); ctx.stroke();
+  }
   ctx.restore();
 
-  // small orbiting circle that travels around the ring (faster while talking)
-  orbit += speaking ? 0.022 : 0.008;
+  // small orbiting light that travels around the ring (faster while talking)
+  orbit += (speaking ? 0.022 : 0.008) * f;
   const oR = R * 1.44;
   for (let k = 8; k >= 1; k--){ // fading trail behind it
     const ta = orbit - k * 0.035;
-    ctx.fillStyle = `rgba(236,72,153,${0.05 * (9 - k)})`;
+    ctx.fillStyle = `rgba(${NEON.trail},${0.06 * (9 - k)})`;
     ctx.beginPath(); ctx.arc(cx + Math.cos(ta) * oR, cy + Math.sin(ta) * oR, 3.5 - k * 0.25, 0, Math.PI * 2); ctx.fill();
   }
   const ox = cx + Math.cos(orbit) * oR, oy = cy + Math.sin(orbit) * oR;
-  ctx.shadowColor = '#ec4899'; ctx.shadowBlur = 14;
-  ctx.strokeStyle = 'rgba(251,182,224,.95)'; ctx.lineWidth = 1.6;
+  const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, 16);
+  og.addColorStop(0, 'rgba(0,229,255,.55)'); og.addColorStop(1, 'rgba(0,229,255,0)');
+  ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = NEON.dotRing; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#ec4899'; ctx.beginPath(); ctx.arc(ox, oy, 2.4, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowBlur = 0;
+  ctx.fillStyle = NEON.dot; ctx.beginPath(); ctx.arc(ox, oy, 2.6, 0, Math.PI * 2); ctx.fill();
 
   // soft glow in the middle (brighter while talking)
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.1);
-  g.addColorStop(0, `rgba(139,92,246,${0.12 + level * 0.32})`); g.addColorStop(0.55, `rgba(34,211,238,${0.05 + level * 0.12})`); g.addColorStop(1, 'rgba(34,211,238,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.1, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.15);
+  g.addColorStop(0, `rgba(${NEON.glowIn},${0.16 + level * 0.36})`); g.addColorStop(0.55, `rgba(${NEON.glowOut},${0.06 + level * 0.14})`); g.addColorStop(1, `rgba(${NEON.glowOut},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.15, 0, Math.PI * 2); ctx.fill();
 
-  // the wavy rings: they ripple harder the louder "level" is
-  ctx.shadowColor = '#8b5cf6'; ctx.shadowBlur = 16;
-  const ringCol = [[34,211,238], [63,169,255], [99,130,255], [139,92,246], [236,72,153]];   // cyan -> blue -> violet -> pink
+  // the wavy rings: they ripple harder the louder "level" is. Neon glow = wide faint pass + thin bright pass.
+  ctx.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 5; k++){
     const amp = level * (1 - k * 0.13) * R * 0.22;
     ctx.beginPath();
-    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.045){
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.05){
       const r = R * (1 - k * 0.07) + amp * (0.6 * Math.sin(a * 5 + t * 2.2 + k) + 0.4 * Math.sin(a * 9 - t * 3.1 + k * 2));
       const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
       a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
-    const rc = ringCol[k];
-    ctx.strokeStyle = `rgba(${rc[0]},${rc[1]},${rc[2]},${0.92 - k * 0.12})`;
-    ctx.lineWidth = Math.max(0.6, 2.2 - k * 0.35); ctx.stroke();
+    ctx.closePath();
+    const rc = NEON.rings[k], al = 0.95 - k * 0.12;
+    ctx.strokeStyle = `rgba(${rc[0]},${rc[1]},${rc[2]},${al * 0.22})`; ctx.lineWidth = 7 - k; ctx.stroke();
+    ctx.strokeStyle = `rgba(${rc[0]},${rc[1]},${rc[2]},${al})`; ctx.lineWidth = Math.max(0.7, 2.2 - k * 0.32); ctx.stroke();
   }
-  ctx.shadowBlur = 0;
+  ctx.globalCompositeOperation = 'source-over';
 
   // drifting particle dots
-  ctx.fillStyle = 'rgba(196,181,253,.55)';
+  ctx.fillStyle = NEON.particles;
   for (let i = 0; i < 64; i++){
     const a = i * 0.0982 + t * 0.05;
     const r = R * 1.18 + Math.sin(i * 12.9898 + t * 1.3) * R * (0.05 + level * 0.12);
-    ctx.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.4, 1.4);
+    ctx.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.5, 1.5);
   }
 }
 requestAnimationFrame(draw);
@@ -1290,7 +1303,7 @@ function setStatus(txt){ statusEl.innerHTML = '<b></b>' + txt; if (IS_PHONE){ co
 
 function wakeName(){ return (S.wakeWord || S.assistantName || '').trim(); }
 
-function personality(){
+function personality(withNow = true){
   const now = new Date();
   const h = Number(S.humor ?? 50), b = Number(S.blunt ?? 50), c = Number(S.cuss ?? 0);
   return `You are ${S.assistantName || 'Atlas'}, ${S.userName || 'Aidan'}'s personal assistant, speaking out loud through a voice on his Windows PC.
@@ -1324,8 +1337,12 @@ CRITICAL MUSIC RULE: Whenever he asks to resume, unpause, continue, keep playing
 BRIEFING RULE: When he asks for a briefing, morning update, or what his day/week looks like, call get_briefing (scope="today" or "week") and synthesize the calendar, important unread emails, and weather into 3-4 crisp, natural spoken sentences highlighting his next commitment, urgent emails, and weather/outfit advice.
 Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
 When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can send texts with send_text using his exact words (preview first unless he says no preview). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
-Current local time: ${now.toLocaleString()}.${focusNote()}${recentNote()}`;
+${withNow ? nowNote() : ''}`;
 }
+// The parts that change every message (time, what this request is about, what just happened).
+// For Gemini these go on the end of his message instead of in the instructions, so the instructions
+// stay word-for-word the same each time and Google bills them at the cheaper cached rate.
+function nowNote(){ return `\nCurrent local time: ${new Date().toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}.${focusNote()}${recentNote()}`; }
 // What this request is about, so Atlas leans on the right part of who he is (without reciting it).
 let focusText = '';
 const FOCUS_RULES = [   // topics only: his personal details stay in atlas-profile.txt on his PC, never in this public file
@@ -1361,6 +1378,21 @@ function logRequest(reply){
   try { fetch(HELPER + '/history', { method: 'POST', body: JSON.stringify({ action: 'add', phrase: r.phrase, route: r.route, tools: r.tools, ok, ms: t - r.t0 }) }).catch(() => {}); } catch (e) {}
 }
 // "review my command history for shortcuts": which AI requests do I repeat? (free; suggestions only)
+/* ---- Free instant commands (no AI), picked from what he says most in the command history ---- */
+async function quickFree(text){
+  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
+  const name = (wakeName() || 'atlas').toLowerCase();
+  // just his name on its own: answer, don't spend an AI call on it
+  if (t === name || t === 'hey ' + name || t === 'yo ' + name || t === 'ok ' + name) return 'Yes?';
+  // "move to my middle monitor" / "go to my left screen" / "move your main screen to my right monitor"
+  const m = t.match(/^(?:(?:hey |yo )?(?:atlas |can you |please |could you )*)?(?:go|move|put|send)(?: yourself| your(?: main)? (?:screen|window)| atlas| the atlas window)? (?:to|onto|on) (?:my |the )?(left|middle|center|centre|right|main) (?:monitor|screen|display)(?: please)?$/);
+  if (m){
+    const screen = m[1] === 'center' || m[1] === 'centre' ? 'middle' : m[1];
+    return await moveWindow({ target: document.title || 'Atlas', screen });
+  }
+  return null;
+}
+
 /* ---- Desktop widgets: lock / unlock / put back (Dynamic Island, localhost:48723/widgets) ---- */
 async function widgetCmd(action){
   const path = action === 'lock' ? '/widgets-lock?on=1' : action === 'unlock' ? '/widgets-lock?on=0' : action === 'fix' ? '/widgets-fix' : '/widgets';
@@ -2619,12 +2651,12 @@ async function gAttempt(model, system){
 }
 
 async function askGemini(userText){
-  gHistory.push({ role: 'user', parts: [{ text: userText }] });
+  gHistory.push({ role: 'user', parts: [{ text: userText }, { text: '[Context for this message, not said by him]' + nowNote() }] });
   // keep it short, and always start on a plain message from him
   const isUserText = c => c.role === 'user' && c.parts && c.parts.some(p => typeof p.text === 'string');
   while (gHistory.length > 16 || (gHistory.length && !isUserText(gHistory[0]))) gHistory.shift();
   const startLen = gHistory.length;
-  const mem = await memoryBlock(); const system = personality() + mem;
+  const mem = await memoryBlock(); const system = personality(false) + mem;   // stays identical between messages (cache-friendly)
   const auto = !S.brain || S.brain === 'gemini-auto';
   const model = auto ? (looksComplex(userText) ? G_FLASH : G_LITE) : S.brain;
   const canUpgrade = auto && model === G_LITE;
@@ -3201,7 +3233,7 @@ async function handleRequest(text){
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
   reqLog = { phrase: text, route: 'local', tools: [], t0: Date.now() };
-  let reply = quickPlayer(text) || (await quickWidgets(text)) || (await quickSpend(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
+  let reply = quickPlayer(text) || (await quickFree(text)) || (await quickWidgets(text)) || (await quickSpend(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
   catch (e) { dbg('brain error: ' + (e && e.message)); reply = IS_PHONE ? PHONE_OFFLINE : "I can't reach my brain right now. Check your internet."; }
   setStatus(listenLabel());
@@ -3919,7 +3951,7 @@ async function refreshUsage(){
   }
   const info = P('spendInfo');
   if (info) info.textContent = usage && usage.ok
-    ? `AI spending this month: ${moneyShort(usage.total)} of ${money(budget)} (today ${moneyShort(usage.today)}, on pace for about ${money(usage.projected)}). ${usage.calls} AI calls counted. Chat ${money(usage.chat)}, voice ${money(usage.voice)}, live ${money(usage.live)}.` + (usage.since ? ` Counting since ${usage.since}.` : '')
+    ? `AI spending this month: ${moneyShort(usage.total)} of ${money(budget)} (today ${moneyShort(usage.today)}, on pace for about ${money(usage.projected)}). ${usage.calls} AI calls counted.${usage.cachedPct ? ' ' + usage.cachedPct + '% of the text he sends is billed at the cheaper cached rate.' : ''} Chat ${money(usage.chat)}, voice ${money(usage.voice)}, live ${money(usage.live)}.` + (usage.since ? ` Counting since ${usage.since}.` : '')
     : 'AI spending this month: the helper is off, so the meter is paused.';
   return usage;
 }
