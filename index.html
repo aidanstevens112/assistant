@@ -1276,6 +1276,35 @@ function logRequest(reply){
   try { fetch(HELPER + '/history', { method: 'POST', body: JSON.stringify({ action: 'add', phrase: r.phrase, route: r.route, tools: r.tools, ok, ms: t - r.t0 }) }).catch(() => {}); } catch (e) {}
 }
 // "review my command history for shortcuts": which AI requests do I repeat? (free; suggestions only)
+/* ---- Desktop widgets: lock / unlock / put back (Dynamic Island, localhost:48723/widgets) ---- */
+async function widgetCmd(action){
+  const path = action === 'lock' ? '/widgets-lock?on=1' : action === 'unlock' ? '/widgets-lock?on=0' : action === 'fix' ? '/widgets-fix' : '/widgets';
+  let d;
+  try {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
+    try { d = await (await fetch(ISLAND + path, { method: action === 'status' ? 'GET' : 'POST', body: action === 'status' ? undefined : '', signal: ac.signal })).json(); }
+    finally { clearTimeout(tm); }
+  } catch (e) { return "I can't reach the Dynamic Island, so I can't touch the widgets. Say \"repair my dynamic island\" and try again."; }
+  if (!d || d.ok === false) return "The Dynamic Island didn't understand that. It may need a rebuild: say \"repair my dynamic island\".";
+  if (action === 'lock') return 'Locked. Your widgets will snap back to these exact spots after restarts, sleep, or closing the lid.';
+  if (action === 'unlock') return 'Unlocked. Drag them where you want, then tell me to lock them again.';
+  if (action === 'fix'){
+    if (d.weather === 'skip' && d.batteries === 'skip') return "I don't have saved spots yet. Drag the widgets where you want them, then say \"lock my widgets\".";
+    if ([d.weather, d.batteries].includes('waiting')) return "Moved them. One widget's monitor isn't connected, so it's parked on your main screen until that monitor comes back.";
+    return 'Done, your widgets are back in their spots.';
+  }
+  return 'Widgets are ' + (d.locked ? 'locked' : 'unlocked') + '.';
+}
+async function quickWidgets(text){
+  const t = text.toLowerCase().replace(/[.!?,]/g, '').trim();
+  if (!/\bwidgets?\b/.test(t)) return null;
+  if (/\bunlock\b/.test(t)) return await widgetCmd('unlock');
+  if (/\block\b/.test(t)) return await widgetCmd('lock');
+  if (/\b(fix|reset|back|reposition|restore)\b/.test(t)) return await widgetCmd('fix');
+  if (/\b(locked|status)\b/.test(t)) return await widgetCmd('status');
+  return null;
+}
+
 async function quickHistory(text){
   const t = text.toLowerCase().replace(/[.!?,]/g, '').trim();
   if (!/\b(review|check|scan|look at|analy[sz]e)\b.*\b(command|request)?\s*history\b|\bshortcut ideas\b|\bfind (me )?shortcuts\b/.test(t)) return null;
@@ -1335,6 +1364,7 @@ TOOLS.push({ name: 'arrange_windows', description: 'Arrange several open windows
     pos: { type: 'string', enum: ['full', 'left', 'right', 'top', 'bottom'] } }, required: ['target', 'screen'] } } }, required: ['windows'] } });
 TOOLS.push({ name: 'system_status', description: 'Check which parts of Atlas are running right now: the helper, Dynamic Island, Discord bot, wake shortcuts, YouTube Music app and Phone Link. Use for "is everything working", "what\'s offline".', input_schema: { type: 'object', properties: {} } });
 TOOLS.push({ name: 'dynamic_island', description: 'Turn his Dynamic Island app on or off, or repair it (close, rebuild if needed, restart).', input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['on', 'off', 'repair'] } }, required: ['action'] } });
+TOOLS.push({ name: 'desktop_widgets', description: "Lock his desktop widgets (weather, batteries) in place, unlock them so he can drag them, or put them back on their locked spots (after sleep, lid close or monitor changes).", input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['lock', 'unlock', 'fix', 'status'] } }, required: ['action'] } });
 TOOLS.push({ name: 'device_batteries', description: 'His device battery levels (iPhone, AirPods, AirPods Max, mouse, keyboard), read by the Dynamic Island.', input_schema: { type: 'object', properties: {} } });
 async function moveWindow({ target, screen }){
   try {
@@ -2287,6 +2317,7 @@ async function runTool(name, input){
     if (name === 'arrange_windows') return await arrangeWindows(input);
     if (name === 'system_status'){ const h = await refreshHealth(); return h ? healthSummary(h) : "The Atlas helper isn't running, so I can't check the other parts."; }
     if (name === 'dynamic_island') return await islandPower(input.action);
+    if (name === 'desktop_widgets') return await widgetCmd(input.action);
     if (name === 'device_batteries'){ const list = await refreshBatteries(); return list && list.length ? list.map(b => `${b.name} ${b.percent}%${b.charging ? ' (charging)' : ''}`).join(', ') : "I can't see any device batteries right now (the Dynamic Island needs to be running)."; }
     { const ht = await homeTool(name, input); if (ht !== null) return ht; }
     if (name === 'get_weather') return await getWeather(input);
@@ -3085,7 +3116,7 @@ async function handleRequest(text){
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
   reqLog = { phrase: text, route: 'local', tools: [], t0: Date.now() };
-  let reply = quickPlayer(text) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
+  let reply = quickPlayer(text) || (await quickWidgets(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
   catch (e) { dbg('brain error: ' + (e && e.message)); reply = "I can't reach my brain right now. Check your internet."; }
   setStatus(listenLabel());
