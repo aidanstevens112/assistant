@@ -127,7 +127,7 @@
     width:min(520px,90vw);max-height:88vh;overflow:auto}
   .panel h2{margin:0 0 18px;font-weight:400;letter-spacing:.2em;font-size:15px}
   .panel label{display:block;margin:14px 0 6px}
-  .panel input[type=text],.panel input[type=password],.panel textarea,.panel select{width:100%;box-sizing:border-box;
+  .panel input[type=text],.panel input[type=password],.panel input[type=number],.panel textarea,.panel select{width:100%;box-sizing:border-box;
     background:#07090c;color:var(--silver);border:1px solid var(--line);padding:9px;
     font:inherit;font-size:14px}
   .panel textarea{height:78px;resize:vertical}
@@ -309,6 +309,8 @@
 
   /* status dock: is each part of Atlas on? click to switch */
   #dock{position:fixed;z-index:20;left:22px;bottom:22px;display:flex;gap:6px;padding:7px;border-radius:999px}
+  #sysDock{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  #sysDock .chip{border:1px solid var(--line);background:rgba(10,14,26,.6)}
   .chip{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:11px;letter-spacing:.12em;
     text-transform:uppercase;color:var(--dim);cursor:pointer;background:transparent;border:1px solid transparent;font-family:inherit;transition:all .2s}
   .chip:hover{color:#fff;border-color:rgba(148,163,255,.3);background:rgba(148,163,255,.08)}
@@ -321,13 +323,13 @@
   body.paneled #dock{left:auto;right:22px}
 
   /* batteries card (iPhone-widget style) */
-  #batt{margin-top:26px;padding:14px 16px 12px;border-radius:20px;display:none;width:max-content;max-width:42vw}
+  #batt{margin-top:18px;padding:9px 12px 8px;border-radius:16px;display:none;width:max-content;max-width:36vw}
   #batt.show{display:block}
-  #battRow{display:flex;gap:16px;margin-top:10px}
-  .bat{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:54px}
-  .bat svg{width:54px;height:54px;display:block}
-  .bat .p{font-size:14px;color:#fff;font-weight:500}
-  .bat .n{font-size:10px;color:var(--dim);letter-spacing:.04em;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #battRow{display:flex;gap:10px;margin-top:6px}
+  .bat{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .bat svg{width:36px;height:36px;display:block}
+  .bat .p{font-size:11.5px;color:#fff;font-weight:500}
+  .bat .n{font-size:9px;color:var(--dim);letter-spacing:.04em;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #wakeBtn{border:0;border-radius:999px;background:var(--grad);box-shadow:0 10px 40px rgba(139,92,246,.45)}
   #wake{background:rgba(6,8,20,.35);backdrop-filter:blur(3px)}
 
@@ -343,6 +345,8 @@
   #guideBody th{color:var(--dim);font-weight:500}
   /* ---- PHONE MODE (iPhone / Android): a chat with Atlas. Type by default, mic when you want ---- */
   #phoneUI{display:none}
+  body.phone,html:has(body.phone){overflow:hidden;overscroll-behavior:none;width:100%;height:100%}
+  body.phone{position:fixed;inset:0}
   body.phone #phoneUI{display:flex;flex-direction:column;position:fixed;z-index:12;left:0;right:0;top:32vh;bottom:0;
     padding:0 12px calc(12px + env(safe-area-inset-bottom))}
   body.phone main{inset:0 0 auto 0;height:32vh}
@@ -350,7 +354,7 @@
   body.phone #batt,body.phone #status{display:none!important}
   body.phone .right{width:26vh;height:26vh;margin-top:calc(26px + env(safe-area-inset-top))}
   body.phone #gear{right:10px}
-  body.phone #dock{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:8px;right:56px;overflow-x:auto;padding:4px;gap:4px}
+  body.phone #dock{top:calc(8px + env(safe-area-inset-top));bottom:auto;left:10px;right:auto;padding:4px;gap:4px}
   body.phone .chip{padding:5px 9px;font-size:10px;white-space:nowrap}
   body.phone .hudIcon{top:calc(10px + env(safe-area-inset-top))}
   body.phone #confirm{left:12px;right:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -463,7 +467,9 @@
       </nav>
       <div id="setBody">
       <section class="sect" data-tab="general">
-      <div class="sectHint">Names and the greeting Atlas says when it opens.</div>
+      <div class="sectHint">Atlas systems: green = on, red = off. Click one to turn it on/off or open it.</div>
+      <div id="sysDock"></div>
+      <div class="sectHint" style="margin-top:16px">Names and the greeting Atlas says when it opens.</div>
       <label for="sName">Assistant name</label>
       <input id="sName" type="text" placeholder="Leave blank for UNNAMED">
       <label for="sUser">Your name</label>
@@ -1033,6 +1039,7 @@ function sizeCanvas(){
   ctx.setTransform(d, 0, 0, d, 0, 0);
 }
 window.addEventListener('resize', sizeCanvas); sizeCanvas();
+try { new ResizeObserver(() => sizeCanvas()).observe(cv); } catch (e) {}   // layout changed (phone mode, panels): keep the ring centered
 
 let lastDraw = 0;
 function draw(ts){
@@ -3232,10 +3239,41 @@ function phLog(who, text){
 }
 function phoneSay(text, onBlocked){
   phLog('atlas', text);
-  if (phSpeakNext || S.phoneVoice){ phSpeakNext = false; try { speakBrowser(String(text || ''), onBlocked); } catch (e) {} }
+  if (phSpeakNext || S.phoneVoice){
+    phSpeakNext = false;
+    // his real voice (Gemini, made by the helper on your PC, played here); the iPhone's built-in voice only if that fails
+    phSpeakGemini(text).catch(err => { dbg('phone voice fell back: ' + (err && err.message)); try { speakBrowser(String(text || ''), onBlocked); } catch (e) {} });
+  }
   else speaking = false;
 }
+// iPhones only play sound that starts from a tap. Each tap on send/mic "unlocks" this one audio player with a
+// moment of silence, so the reply can play on it a few seconds later.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+let phAudio = null, phAudioUrl = null;
+function phUnlockAudio(){
+  try {
+    if (!phAudio){ phAudio = new Audio(); phAudio.setAttribute('playsinline', ''); }
+    if (phAudio.paused){ phAudio.src = SILENT_WAV; phAudio.play().catch(() => {}); }
+  } catch (e) {}
+}
+function phStopAudio(){ try { if (phAudio) phAudio.pause(); speechSynthesis.cancel(); } catch (e) {} speaking = false; }
+async function phSpeakGemini(text){
+  const said = String(text || '').replace(/[*_#`]+/g, '').slice(0, 1200);
+  if (!said.trim()) return;
+  const d = await helper('/gemini-tts', { text: said, voice: S.gVoice || 'Iapetus', style: VOICE_STYLE, lang: 'en-GB' }, 45000);
+  if (!d || !d.wav) throw new Error('no audio from the PC');
+  const bin = atob(d.wav), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  if (phAudioUrl) URL.revokeObjectURL(phAudioUrl);
+  phAudioUrl = URL.createObjectURL(new Blob([u8], { type: 'audio/wav' }));
+  if (!phAudio){ phAudio = new Audio(); phAudio.setAttribute('playsinline', ''); }
+  phAudio.src = phAudioUrl;
+  speaking = true;
+  phAudio.onended = () => { speaking = false; };
+  await phAudio.play();
+}
 async function phoneSend(fromVoice){
+  phUnlockAudio();
   const inp = document.getElementById('phIn');
   const text = inp.value.trim(); if (!text) return;
   inp.value = '';
@@ -3250,7 +3288,7 @@ function phoneMic(){
   const btn = document.getElementById('phMic');
   if (phRec){ try { phRec.stop(); } catch (e) {} return; }
   if (!Rec){ phLog('atlas', "Voice input doesn't work in this browser. Use the mic on your keyboard instead."); return; }
-  try { speechSynthesis.cancel(); } catch (e) {}
+  phStopAudio(); phUnlockAudio();
   const r = new Rec(); phRec = r;
   r.lang = 'en-US'; r.interimResults = true; r.continuous = false;
   let heard = '';
@@ -3262,11 +3300,12 @@ function phoneMic(){
 }
 if (IS_PHONE){
   document.body.classList.add('phone');
+  sizeCanvas();
   const baseShowWords = showWords;   // replies that only show (no speech) also go in the chat
   showWords = function(text, allOn){ if (allOn && !/^\u201c/.test(String(text))) phLog('atlas', text); return baseShowWords(text, allOn); };
   const vb = document.getElementById('phVoice');
   const vLabel = () => { vb.textContent = S.phoneVoice ? 'Voice replies: ON' : 'Voice replies: off'; vb.classList.toggle('on', !!S.phoneVoice); };
-  vb.onclick = () => { S.phoneVoice = !S.phoneVoice; saveSettings(); vLabel(); if (!S.phoneVoice){ try { speechSynthesis.cancel(); } catch (e) {} } };
+  vb.onclick = () => { S.phoneVoice = !S.phoneVoice; saveSettings(); vLabel(); if (S.phoneVoice) phUnlockAudio(); else phStopAudio(); };
   vLabel();
   document.getElementById('phForm').addEventListener('submit', e => { e.preventDefault(); phoneSend(false); });
   document.getElementById('phMic').onclick = phoneMic;
@@ -3800,13 +3839,13 @@ const DOCK = [
 ];
 let health = null, healthWarned = false;
 function buildDock(){
-  const d = P('dock'); d.innerHTML = '';
+  const d = P('dock'), sys = P('sysDock'); d.innerHTML = ''; if (sys) sys.innerHTML = '';
   for (const it of DOCK){
     const b = document.createElement('button');
     b.className = 'chip'; b.id = 'chip-' + it.id; b.title = it.tip; b.type = 'button';
     b.innerHTML = '<i></i>' + it.label;
     b.onclick = () => dockClick(it.id);
-    d.appendChild(b);
+    (it.id === 'spend' || !sys ? d : sys).appendChild(b);   // only the spending meter stays on the main screen
   }
 }
 async function refreshHealth(){
@@ -3867,26 +3906,27 @@ async function dockClick(id){
 /* ---- Spending meter: estimated Gemini cost this month (counted by the helper, see /usage) ---- */
 let usage = null;
 const money = v => '$' + (Number(v) || 0).toFixed(2);
+const moneyShort = v => { v = Number(v) || 0; return v < 0.995 ? (Math.round(v * 1000) / 10) + '\u00a2' : '$' + v.toFixed(2); };   // under $1: cents, e.g. 0.1¢
 async function refreshUsage(){
   try { usage = await helper('/usage', { action: 'summary' }, 6000); } catch (e) { usage = null; }
   const c = P('chip-spend'), budget = Number(S.budget) || 10;
   if (c){
     c.classList.remove('on', 'off', 'busy');
     if (usage && usage.ok){
-      c.innerHTML = '<i></i>' + money(usage.total) + ' / ' + money(budget).replace('.00', '');
+      c.innerHTML = '<i></i>' + moneyShort(usage.total) + ' / ' + money(budget).replace('.00', '');
       c.classList.add(usage.total >= budget ? 'off' : usage.projected > budget * 0.9 ? 'busy' : 'on');
     } else c.innerHTML = '<i></i>$ --';
   }
   const info = P('spendInfo');
   if (info) info.textContent = usage && usage.ok
-    ? `AI spending this month: ${money(usage.total)} of ${money(budget)} (today ${money(usage.today)}, on pace for about ${money(usage.projected)}). Chat ${money(usage.chat)}, voice ${money(usage.voice)}, live ${money(usage.live)}.` + (usage.since ? ` Counting since ${usage.since}.` : '')
+    ? `AI spending this month: ${moneyShort(usage.total)} of ${money(budget)} (today ${moneyShort(usage.today)}, on pace for about ${money(usage.projected)}). ${usage.calls} AI calls counted. Chat ${money(usage.chat)}, voice ${money(usage.voice)}, live ${money(usage.live)}.` + (usage.since ? ` Counting since ${usage.since}.` : '')
     : 'AI spending this month: the helper is off, so the meter is paused.';
   return usage;
 }
 function spendText(u){
   if (!u || !u.ok) return "I can't read the spending meter right now: the helper is off.";
   const budget = Number(S.budget) || 10;
-  return `About ${money(u.total)} so far this month, ${money(u.today)} today. At this pace you'll land around ${money(u.projected)}, ` +
+  return `About ${moneyShort(u.total)} so far this month, ${moneyShort(u.today)} today. At this pace you'll land around ${money(u.projected)}, ` +
          (u.projected > budget ? `which is over your ${money(budget)} budget.` : `under your ${money(budget)} budget.`) + ' That is an estimate; AI Studio has the exact bill.';
 }
 async function quickSpend(text){
