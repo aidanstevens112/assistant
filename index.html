@@ -475,7 +475,10 @@
       <label for="sBlunt">Bluntness / candor: <b id="bluntVal" style="color:#fff"></b></label>
       <input id="sBlunt" type="range" min="0" max="100" step="10" style="width:100%">
       <div class="hint" id="bluntDesc"></div>
-      <div class="hint" style="margin-top:12px">Tip: you can also just say "set humor to 70%".</div>
+      <label for="sCuss">Language / cussing: <b id="cussVal" style="color:#fff"></b></label>
+      <input id="sCuss" type="range" min="0" max="100" step="10" style="width:100%">
+      <div class="hint" id="cussDesc"></div>
+      <div class="hint" style="margin-top:12px">Tip: you can also just say "set humor to 70%" or "set cussing to 100%".</div>
       </section>
       <section class="sect" data-tab="listen" hidden>
       <div class="sectHint">Wake word and hands-free listening. From anywhere: Alt+1 brings Atlas up and listens, Alt+2 listens (like saying "Atlas").</div>
@@ -1054,7 +1057,7 @@ function openSettings(){
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
   $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8); $('sBarge').value = S.bargeIn || 'name';
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
-  $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; showDials();
+  $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; $('sCuss').value = S.cuss ?? 0; showDials();
   $('sRate').value = S.rate; $('rateVal').textContent = Number(S.rate).toFixed(2) + 'x';
   pendingBg = null; showBgPreview(S.background); fillVoiceList(); syncVoiceBoxes(); showSetTab('general'); panel.classList.add('show');
 }
@@ -1069,7 +1072,7 @@ function readForm(){
   S.bgBright = Number($('sBgB').value);
   S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value); S.bargeIn = $('sBarge').value;
   S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
-  S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
+  S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value); S.cuss = Number($('sCuss').value);
   S.ytChromeFallback = $('sYtChrome').checked;
   if (pendingBg !== null) S.background = pendingBg;
   setTimeout(syncYtConfig, 0);
@@ -1117,7 +1120,16 @@ function bluntText(v){
        : v < 90  ? 'Very direct; points out problems plainly.'
        :           'Completely unfiltered. Calls out flawed plans, wasted time and bad ideas immediately.';
 }
+function cussText(v){
+  return v <= 0  ? 'Clean. No swearing at all.'
+       : v < 30  ? 'Mild words now and then (damn, hell).'
+       : v < 60  ? 'Swears casually when it fits, like a friend would.'
+       : v < 90  ? 'Swears freely and naturally, F-bombs included.'
+       :           'No filter on language at all. Cusses like your most foul-mouthed friend.';
+}
 function showDials(){
+  const c = Number($('sCuss').value);
+  $('cussVal').textContent = c + '%'; $('cussDesc').textContent = cussText(c);
   const h = Number($('sHumor').value), b = Number($('sBlunt').value);
   $('humorVal').textContent = h + '%'; $('humorDesc').textContent = humorText(h);
   $('bluntVal').textContent = b + '%'; $('bluntDesc').textContent = bluntText(b);
@@ -1125,13 +1137,14 @@ function showDials(){
 let dialTimer = null;
 function dialChanged(){
   showDials();
-  S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
+  S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value); S.cuss = Number($('sCuss').value);
   saveSettings(); // takes effect on the next reply, no Save click needed
   clearTimeout(dialTimer);
   dialTimer = setTimeout(() => { if (live.on){ stopLive('restart').then(() => startLive()); } }, 1500); // Live mode reads its instructions once, so reconnect it
 }
 $('sHumor').oninput = dialChanged;
 $('sBlunt').oninput = dialChanged;
+$('sCuss').oninput = dialChanged;
 $('gConnect').onclick = async () => {
   S.gClientId = $('sGClient').value.trim(); saveSettings();
   $('gState').textContent = 'Opening Google sign-in…';
@@ -1190,7 +1203,7 @@ function wakeName(){ return (S.wakeWord || S.assistantName || '').trim(); }
 
 function personality(){
   const now = new Date();
-  const h = Number(S.humor ?? 50), b = Number(S.blunt ?? 50);
+  const h = Number(S.humor ?? 50), b = Number(S.blunt ?? 50), c = Number(S.cuss ?? 0);
   return `You are ${S.assistantName || 'Atlas'}, ${S.userName || 'Aidan'}'s personal assistant, speaking out loud through a voice on his Windows PC.
 
 WHO HE IS
@@ -1213,7 +1226,8 @@ HOW TO TALK
 PERSONALITY (set by him with sliders; follow these exactly)
 - Humor ${h}%: ${humorText(h)} The useful answer always comes first; jokes never replace it.
 - Bluntness ${b}%: ${bluntText(b)}
-- At every level: never say anything false, say plainly when you're unsure, don't flatter him or hype him up, never be cruel.
+- Language ${c}%: ${cussText(c)}${c >= 30 ? ' He is an adult and asked for this; swear like a mate would, not in every sentence, and never at other people in messages you send for him (emails and texts stay in his own words).' : ''}
+- At every level: never say anything false, say plainly when you're unsure, and don't flatter him or hype him up. Roasting him is fine when he asks for it.
 
 TOOLS
 You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), run a full daily or weekly briefing (get_briefing), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
@@ -2416,6 +2430,9 @@ async function callGemini(model, system){
       generationConfig: { maxOutputTokens: 2048 }
     };
     if (gThinkOk) req.generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+    // with cussing on, don't let Gemini's filters cut off casual swearing or banter (truly harmful stuff is still blocked)
+    if (Number(S.cuss ?? 0) >= 30) req.safetySettings = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
+      .map(category => ({ category, threshold: 'BLOCK_ONLY_HIGH' }));
     if (gMode >= 2) req.tools = [{ googleSearch: {} }, { functionDeclarations: fns }];
     else req.tools = [{ functionDeclarations: fns }];
     if (gMode === 3) req.toolConfig = { includeServerSideToolInvocations: true };
@@ -2580,13 +2597,14 @@ async function askClaude(userText){
 
 // "set humor to 60%" is handled here directly (no API cost) and saved permanently.
 function handleDial(text){
-  const m = text.toLowerCase().match(/set (humor|humour|bluntness|honesty) (?:level )?to (\d{1,3})/);
+  const m = text.toLowerCase().match(/set (humor|humour|bluntness|honesty|cussing|cursing|swearing|language|profanity) (?:level )?to (\d{1,3})/);
   if (!m) return null;
   const v = Math.max(0, Math.min(100, Number(m[2])));
-  if (m[1].startsWith('hum')) S.humor = v; else S.blunt = v;
+  const kind = m[1].startsWith('hum') ? 'humor' : /^(cuss|curs|swear|lang|prof)/.test(m[1]) ? 'cuss' : 'blunt';
+  if (kind === 'humor') S.humor = v; else if (kind === 'cuss') S.cuss = v; else S.blunt = v;
   saveSettings();
   if (live.on) stopLive('restart').then(() => startLive());
-  const which = m[1].startsWith('hum') ? 'Humor' : 'Bluntness';
+  const which = kind === 'humor' ? 'Humor' : kind === 'cuss' ? 'Cussing' : 'Bluntness';
   return `${which} set to ${v} percent. Saved.`;
 }
 
