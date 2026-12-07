@@ -478,6 +478,10 @@
       <label for="sCuss">Language / cussing: <b id="cussVal" style="color:#fff"></b></label>
       <input id="sCuss" type="range" min="0" max="100" step="10" style="width:100%">
       <div class="hint" id="cussDesc"></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <input id="sFilters" type="checkbox"> Gemini safety filters
+      </label>
+      <div class="hint">On = Google blocks hate speech (recommended). Off = all Gemini filters removed, for testing. Saved on this device only; anyone else's device starts with it on.</div>
       <div class="hint" style="margin-top:12px">Tip: you can also just say "set humor to 70%" or "set cussing to 100%".</div>
       </section>
       <section class="sect" data-tab="listen" hidden>
@@ -1057,7 +1061,7 @@ function openSettings(){
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
   $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8); $('sBarge').value = S.bargeIn || 'name';
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
-  $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; $('sCuss').value = S.cuss ?? 0; showDials();
+  $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; $('sCuss').value = S.cuss ?? 0; $('sFilters').checked = S.filters !== false; showDials();
   $('sRate').value = S.rate; $('rateVal').textContent = Number(S.rate).toFixed(2) + 'x';
   pendingBg = null; showBgPreview(S.background); fillVoiceList(); syncVoiceBoxes(); showSetTab('general'); panel.classList.add('show');
 }
@@ -1073,7 +1077,7 @@ function readForm(){
   S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value); S.bargeIn = $('sBarge').value;
   S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
   S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value); S.cuss = Number($('sCuss').value);
-  S.ytChromeFallback = $('sYtChrome').checked;
+  S.ytChromeFallback = $('sYtChrome').checked; S.filters = $('sFilters').checked;
   if (pendingBg !== null) S.background = pendingBg;
   setTimeout(syncYtConfig, 0);
 }
@@ -1145,6 +1149,7 @@ function dialChanged(){
 $('sHumor').oninput = dialChanged;
 $('sBlunt').oninput = dialChanged;
 $('sCuss').oninput = dialChanged;
+$('sFilters').onchange = () => { S.filters = $('sFilters').checked; saveSettings(); };
 $('gConnect').onclick = async () => {
   S.gClientId = $('sGClient').value.trim(); saveSettings();
   $('gState').textContent = 'Opening Google sign-in…';
@@ -1226,7 +1231,7 @@ HOW TO TALK
 PERSONALITY (set by him with sliders; follow these exactly)
 - Humor ${h}%: ${humorText(h)} The useful answer always comes first; jokes never replace it.
 - Bluntness ${b}%: ${bluntText(b)}
-- Language ${c}%: ${cussText(c)}${c >= 30 ? ' He is an adult and asked for this; swear like a mate would, not in every sentence, and never at other people in messages you send for him (emails and texts stay in his own words).' : ''}
+- Language ${c}%: ${cussText(c)}${c >= 30 ? ' He is an adult and asked for this; swear like a mate would, not in every sentence, and never at other people in messages you send for him (emails and texts stay in his own words).' : ''} Hard line at every level: never use slurs (racial, ethnic, homophobic, or any other), never insult anyone for who they are, not even as a joke or if asked.
 - At every level: never say anything false, say plainly when you're unsure, and don't flatter him or hype him up. Roasting him is fine when he asks for it.
 
 TOOLS
@@ -2431,8 +2436,12 @@ async function callGemini(model, system){
     };
     if (gThinkOk) req.generationConfig.thinkingConfig = { thinkingLevel: 'low' };
     // with cussing on, don't let Gemini's filters cut off casual swearing or banter (truly harmful stuff is still blocked)
-    if (Number(S.cuss ?? 0) >= 30) req.safetySettings = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
-      .map(category => ({ category, threshold: 'BLOCK_ONLY_HIGH' }));
+    // Hate speech stays on Google's STRICTEST filter at every cussing level (no slurs, ever).
+    req.safetySettings = [{ category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_LOW_AND_ABOVE' }];
+    if (S.filters === false) req.safetySettings = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
+      .map(category => ({ category, threshold: 'BLOCK_NONE' })); // test switch: Settings > Personality
+    else if (Number(S.cuss ?? 0) >= 30) req.safetySettings.push(...['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
+      .map(category => ({ category, threshold: 'BLOCK_ONLY_HIGH' })));
     if (gMode >= 2) req.tools = [{ googleSearch: {} }, { functionDeclarations: fns }];
     else req.tools = [{ functionDeclarations: fns }];
     if (gMode === 3) req.toolConfig = { includeServerSideToolInvocations: true };
