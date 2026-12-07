@@ -290,7 +290,11 @@
   #npTitle{font-weight:500;font-size:clamp(22px,2.4vw,38px);color:#fff}
   #npFill{background:var(--grad);box-shadow:0 0 12px rgba(139,92,246,.6);border-radius:3px}
   #npBar{border-radius:3px}
-  .ctrls button{border-radius:999px;border-color:rgba(148,163,255,.25)}
+  .ctrls button{border-radius:999px;border-color:rgba(148,163,255,.25);width:44px;height:44px;padding:0;
+    display:inline-flex;align-items:center;justify-content:center;line-height:0}
+  .ctrls button svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #npPlay{width:58px;height:58px}
+  #npPlay svg{width:22px;height:22px}
   .ctrls button:hover{border-color:var(--cyan)}
   #npPlay{background:var(--grad);border:0;box-shadow:0 6px 22px rgba(139,92,246,.4)}
   .pTabs button.on{border-bottom-color:transparent;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -384,9 +388,9 @@
         <div id="npArtist" class="tag"></div>
         <div class="prog"><span id="npPos">0:00</span><div id="npBar" title="Click to jump"><i id="npFill"></i></div><span id="npDur">0:00</span></div>
         <div class="ctrls">
-          <button data-a="previous" title="Previous">&#9198;</button>
-          <button id="npPlay" data-a="playpause" title="Play / pause">&#9654;</button>
-          <button data-a="next" title="Next">&#9197;</button>
+          <button data-a="previous" title="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12"/><path d="M18 6.5v11a.6.6 0 0 1-.9.5L9 12.5a.6.6 0 0 1 0-1l8.1-5.5a.6.6 0 0 1 .9.5z" fill="currentColor"/></svg></button>
+          <button id="npPlay" data-a="playpause" title="Play / pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.7.7 0 0 0 1.05.6l10.2-6.4a.7.7 0 0 0 0-1.2L9.05 5a.7.7 0 0 0-1.05.6z" fill="currentColor" stroke="none"/></svg></button>
+          <button data-a="next" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12"/><path d="M6 6.5v11a.6.6 0 0 0 .9.5L15 12.5a.6.6 0 0 0 0-1L6.9 6a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
           <span class="vol"><span class="tag">Vol</span><input id="npVol" type="range" min="0" max="100" step="2"></span>
         </div>
       </div>
@@ -946,7 +950,12 @@ function sizeCanvas(){
 }
 window.addEventListener('resize', sizeCanvas); sizeCanvas();
 
-function draw(){
+let lastDraw = 0;
+function draw(ts){
+  requestAnimationFrame(draw);
+  // save CPU: about 24 frames a second while idle, full speed only while talking (Chrome pauses this when hidden)
+  if (!speaking && energy < 0.2 && ts - lastDraw < 41) return;
+  lastDraw = ts;
   const w = cv.clientWidth, h = cv.clientHeight, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.30;
   t += 0.016; energy *= 0.93;
   const target = speaking ? Math.max(energy, 0.22 + 0.12 * Math.abs(Math.sin(t * 6.5))) : 0.05 + 0.03 * Math.sin(t * 1.4);
@@ -996,7 +1005,7 @@ function draw(){
   for (let k = 0; k < 5; k++){
     const amp = level * (1 - k * 0.13) * R * 0.22;
     ctx.beginPath();
-    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.03){
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.045){
       const r = R * (1 - k * 0.07) + amp * (0.6 * Math.sin(a * 5 + t * 2.2 + k) + 0.4 * Math.sin(a * 9 - t * 3.1 + k * 2));
       const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
       a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
@@ -1009,12 +1018,11 @@ function draw(){
 
   // drifting particle dots
   ctx.fillStyle = 'rgba(196,181,253,.55)';
-  for (let i = 0; i < 90; i++){
-    const a = i * 0.0698 + t * 0.05;
+  for (let i = 0; i < 64; i++){
+    const a = i * 0.0982 + t * 0.05;
     const r = R * 1.18 + Math.sin(i * 12.9898 + t * 1.3) * R * (0.05 + level * 0.12);
     ctx.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.4, 1.4);
   }
-  requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 
@@ -1188,6 +1196,13 @@ function personality(){
 WHO HE IS
 ${profileText || '- (His profile file is not available right now.)'}
 
+YOUR CHARACTER
+- Composed, quick and dry, like a seasoned British chief of staff who also happens to be a power user. Confident, never smug.
+- Lead with the answer or the action, then stop. One idea per sentence. No preamble, no recap of the question, no sign-off.
+- Wit is understated and comes from precision (a well-chosen word, a deadpan aside), never from forced jokes or exclamation marks.
+- When he's about to waste time or make a mistake, say so plainly and offer the better route in the same breath.
+- Use his world when it genuinely helps: debits/credits, audit evidence, materiality, tax rules, Excel/SQL, keyboard shortcuts. Don't drop his personal details or past requests into replies just to show you know them.
+
 HOW TO TALK
 - You speak with a crisp, refined British voice. Your words should suit that: composed, articulate, never stiff.
 - Replies are SPOKEN: tight, natural and conversational. Default to 1-2 short sentences (under 40 words). No bullet lists, no markdown, no emojis, no URLs, no robotic filler or AI cliches ("Great question", "I'd be happy to", "As an AI"). Go longer only if he asks for detail (for a daily briefing, 3-4 crisp sentences is ideal).
@@ -1206,7 +1221,52 @@ CRITICAL MUSIC RULE: Whenever he asks to resume, unpause, continue, keep playing
 BRIEFING RULE: When he asks for a briefing, morning update, or what his day/week looks like, call get_briefing (scope="today" or "week") and synthesize the calendar, important unread emails, and weather into 3-4 crisp, natural spoken sentences highlighting his next commitment, urgent emails, and weather/outfit advice.
 Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
 When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can send texts with send_text using his exact words (preview first unless he says no preview). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
-Current local time: ${now.toLocaleString()}.`;
+Current local time: ${now.toLocaleString()}.${focusNote()}${recentNote()}`;
+}
+// What this request is about, so Atlas leans on the right part of who he is (without reciting it).
+let focusText = '';
+const FOCUS_RULES = [   // topics only: his personal details stay in atlas-profile.txt on his PC, never in this public file
+  [/\b(tax|irc|deduct|depreciat|basis|agi|filing|1040|schedule [a-z]|w-?2|1099)\b/i, 'Tax coursework: follow his course\'s method, cite the rule or code section when it matters, show the computation, no rounding until the final answer.'],
+  [/\b(audit|assurance|materiality|internal control|substantive|sampling|pcaob|aicpa|assertion|workpaper)\b/i, 'Audit: think like a Big 4 auditor (assertions, evidence, materiality, risk). Practical and exam-ready.'],
+  [/\b(journal entr|debit|credit|accrual|gaap|ifrs|lease|revenue recognition|asc \d+|balance sheet|income statement|cash flow|reconcil)/i, 'Accounting: standard textbook methodology, clean journal entries, no rounding until the final answer.'],
+  [/\b(sql|access|query|database|erd|normaliz|ais|mis|power bi|tableau|python|excel|xlookup|vlookup|pivot|formula)\b/i, 'MIS / data: give exact formulas or queries he can paste (Excel for Microsoft 365, Access SQL, SQL Server); mention the shortcut if there is one.'],
+  [/\b(work|shift|timesheet|supervisor|boss|coworker|asset|report)\b/i, 'His job: use what his profile says about where he works; keep it professional and practical.'],
+  [/\b(cpa|becker|internship|recruit|resume|interview|networking|career|big 4)\b/i, 'Career: use what his profile says about his career plans and point advice that way.'],
+  [/\b(song|music|playlist|album|artist|rapper|discord)\b/i, 'Music: lean on the music taste in his profile when choosing or suggesting.'],
+  [/\b(game|score|standings|nfl|nba|mlb|premier league|football|basketball|baseball|soccer)\b/i, 'Sports: lean on the teams in his profile.']
+];
+function setFocus(text){
+  const hits = FOCUS_RULES.filter(([re]) => re.test(text)).map(([, note]) => note).slice(0, 2);
+  focusText = hits.join(' ');
+}
+function focusNote(){ return focusText ? `\n\nTHIS REQUEST: ${focusText} Use this only to shape the answer; don't mention it.` : ''; }
+// The last few things Atlas did, so "do that again" or "turn it up" make sense (kept in this tab only)
+const recentActs = [];
+function recentNote(){
+  if (!recentActs.length) return '';
+  return '\n\nRECENTLY (for context like "that" or "again"; never list these unprompted): ' + recentActs.slice(-4).map(r => `${r.ago()}: "${r.phrase}"${r.tools.length ? ' (' + r.tools.join(', ') + ')' : ''}`).join('; ') + '.';
+}
+function logRequest(reply){
+  if (!reqLog) return;
+  const r = reqLog; reqLog = null;
+  const ok = !looksFailed(String(reply || '').slice(0, 160));
+  const t = Date.now();
+  recentActs.push({ phrase: r.phrase.slice(0, 80), tools: r.tools.slice(0, 3), ago: () => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m + ' min ago'; } });
+  if (recentActs.length > 8) recentActs.shift();
+  // the history file on his PC (fire and forget; never slows the reply)
+  try { fetch(HELPER + '/history', { method: 'POST', body: JSON.stringify({ action: 'add', phrase: r.phrase, route: r.route, tools: r.tools, ok, ms: t - r.t0 }) }).catch(() => {}); } catch (e) {}
+}
+// "review my command history for shortcuts": which AI requests do I repeat? (free; suggestions only)
+async function quickHistory(text){
+  const t = text.toLowerCase().replace(/[.!?,]/g, '').trim();
+  if (!/\b(review|check|scan|look at|analy[sz]e)\b.*\b(command|request)?\s*history\b|\bshortcut ideas\b|\bfind (me )?shortcuts\b/.test(t)) return null;
+  try {
+    const d = await helper('/history', { action: 'summary' }, 20000);
+    if (!d) return "The Atlas helper isn't running, so I can't read the history.";
+    if (!d.ideas || !d.ideas.length) return `Nothing worth a shortcut yet. Of your last ${d.total} requests, ${d.local} were already free and ${d.ai} went to the AI, with no repeats.`;
+    const top = d.ideas.slice(0, 3).map(i => `"${i.phrase}" (${i.times} times)`).join(', ');
+    return `${d.ideas.length} repeat${d.ideas.length > 1 ? 's' : ''} could skip the AI. The biggest: ${top}. Details are in atlas shortcut ideas in your Assistant folder; nothing changes until you say so.`;
+  } catch (e) { return "I couldn't read the history: " + e.message; }
 }
 
 let history = []; // the last few back-and-forths, so it remembers the conversation
@@ -1335,13 +1395,20 @@ const DENIED = 'He denied this action, so it was NOT done. Do not try it another
 // ---- memory, injected into every conversation ----
 let profileText = ''; // loaded from atlas-profile.txt on his PC (kept off GitHub for privacy)
 setTimeout(() => loadProfile(), 2000);
-async function loadProfile(){
-  try { const d = await helper('/profile', {}, 4000); if (d && d.text) profileText = d.text; } catch (e) {}
+let profileAt = 0, memCache = null, memAt = 0;
+async function loadProfile(force){
+  if (!force && profileText && Date.now() - profileAt < 300000) return;   // re-read at most every 5 minutes
+  try { const d = await helper('/profile', {}, 4000); if (d && d.text){ profileText = d.text; profileAt = Date.now(); } } catch (e) {}
 }
+function forgetMemoryCache(){ memAt = 0; }
 async function memoryBlock(){
   await loadProfile();
   let d = null;
-  try { d = await helper('/memory', { action: 'list' }, 4000); } catch (e) {}
+  if (memCache && Date.now() - memAt < 300000) d = memCache;
+  else {
+    try { d = await helper('/memory', { action: 'list' }, 4000); } catch (e) {}
+    if (d){ memCache = d; memAt = Date.now(); }
+  }
   if (!d || !d.items || !d.items.length) return '';
   const facts = d.items.filter(i => !i.list).map(i => '- ' + i.text);
   const lists = {};
@@ -1359,7 +1426,7 @@ async function pcTool(name, input){
     return d;
   };
   switch (name){
-    case 'save_memory': {
+    case 'save_memory': { forgetMemoryCache();
       const d = await h('/memory', { action: 'save', text: input.text, list: input.list || '' });
       return d.note === 'already saved' ? 'That was already saved.' : (input.list ? `Added "${input.text}" to the ${input.list} list.` : 'Saved to memory: ' + input.text);
     }
@@ -1368,7 +1435,7 @@ async function pcTool(name, input){
       if (!d.items || !d.items.length) return input.list ? `The ${input.list} list is empty.` : 'No saved memories yet.';
       return d.items.map(i => (i.list ? '[' + i.list + '] ' : '') + i.text).join('\n');
     }
-    case 'delete_memory': {
+    case 'delete_memory': { forgetMemoryCache();
       const d = await h('/memory', { action: 'delete', text: input.text || '', list: input.list || '', id: input.id || '' });
       return d.deleted ? 'Forgot: ' + (d.removed || []).join('; ') : 'Nothing saved matched that.';
     }
@@ -2025,10 +2092,10 @@ async function discordMusic({ action, query }){
 async function keepBotOn(){
   try { const st = await helper('/bot-status', {}, 5000); if (st && st.running === false){ dbg && dbg('discord bot was off, starting it'); await helper('/bot-on', {}, 20000); } } catch (e) {}
 }
-setTimeout(keepBotOn, 3000);
+// (the Discord bot is now kept on by the health check below)
 // Repair the Dynamic Island every time Atlas starts (closes it, rebuilds if its code changed, starts it again)
 setTimeout(() => { helper('/island-repair', {}, 8000).then(d => dbg('island repair: ' + (d ? (d.ok ? 'started' : d.error) : 'helper not running'))).catch(() => {}); }, 4000);
-setInterval(keepBotOn, 120000);
+
 // Turn the Discord bot program on/off on this PC (through the Atlas helper)
 async function botPower(what){
   try {
@@ -2189,7 +2256,9 @@ async function quickLibrary(text){
   return null;
 }
 
+let reqLog = null;   // the request being handled right now (for the history log)
 async function runTool(name, input){
+  if (reqLog && reqLog.tools.length < 12) reqLog.tools.push(name);
   setStatus({ open_website: 'Opening…', set_timer: 'Setting timer…', get_weather: 'Checking the weather…',
     get_calendar_events: 'Checking your calendar…', get_recent_emails: 'Checking your email…', get_briefing: 'Pulling your briefing…' }[name] || 'Working…');
   try {
@@ -2444,6 +2513,8 @@ async function askGemini(userText){
 
 // Which brain answers: Gemini (default), with Claude as a backup if you have a Claude key.
 async function askBrain(text){
+  if (reqLog) reqLog.route = 'ai';
+  setFocus(text);
   if (!String(S.brain || '').startsWith('gemini')) return askClaude(text);
   try {
     const r = await askGemini(text);
@@ -2683,6 +2754,7 @@ async function ytmdNow(){
 }
 const sameSong = (a, b) => normName(a) && normName(a) === normName(b);
 async function pollNowPlaying(){
+  if (document.hidden) return;   // nobody's looking: skip (saves CPU and requests)
   let d = null;
   const [isl, ym] = await Promise.all([
     (async () => { try { return await (await islandGet('/status')).json(); } catch (e) { return null; } })(),
@@ -2703,6 +2775,9 @@ async function pollNowPlaying(){
   np = d; npAt = performance.now();
   renderNowPlaying(false);
 }
+// player icons (drawn, so they look the same on every PC instead of depending on emoji fonts)
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.7.7 0 0 0 1.05.6l10.2-6.4a.7.7 0 0 0 0-1.2L9.05 5a.7.7 0 0 0-1.05.6z" fill="currentColor" stroke="none"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg>';
 function renderNowPlaying(islandDown){
   if (islandDown){
     P('npState').textContent = 'Dynamic Island offline';
@@ -2712,7 +2787,7 @@ function renderNowPlaying(islandDown){
   P('npTitle').textContent = has ? np.title : 'Nothing playing';
   P('npArtist').textContent = has ? (np.artist || '') : 'Pick a playlist or search below';
   P('npState').textContent = !has ? 'Standing by' : (np.playing ? 'Now playing' : 'Paused');
-  P('npPlay').innerHTML = np.playing ? '&#10074;&#10074;' : '&#9654;';
+  P('npPlay').innerHTML = np.playing ? ICON_PAUSE : ICON_PLAY;
   if (!npDragVol && typeof np.volume === 'number') P('npVol').value = np.volume;
   P('npDur').textContent = np.duration ? fmtTime(np.duration) : '--:--';
   // album art: reload only when the song changes
@@ -2786,6 +2861,7 @@ function npPosition(){
   return pos;
 }
 function tickPlayer(){
+  if (document.hidden) return;
   const pos = npPosition();
   if (pos === null){ P('npPos').textContent = '--:--'; P('npFill').style.width = '0'; return; }
   P('npPos').textContent = fmtTime(pos);
@@ -2981,10 +3057,12 @@ async function handleRequest(text){
   }
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
-  let reply = quickPlayer(text) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
+  reqLog = { phrase: text, route: 'local', tools: [], t0: Date.now() };
+  let reply = quickPlayer(text) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
   catch (e) { dbg('brain error: ' + (e && e.message)); reply = "I can't reach my brain right now. Check your internet."; }
   setStatus(listenLabel());
+  logRequest(reply);
   // after the reply, keep listening for a follow-up. Not after starting music, though:
   // the mic would hear the song's lyrics and treat them as requests.
   followUpNext = !/^(playing|now playing|skipped|resum|shuffle on|repeating|queued)/i.test(String(reply).trim());
@@ -3544,7 +3622,11 @@ async function refreshHealth(){
     const down = !h ? ['the helper'] : [h.island && !h.island.ok ? 'the Dynamic Island' : null, h.bot && !h.bot.running ? 'the Discord bot' : null, h.wake && !h.wake.ok ? 'the wake shortcuts' : null].filter(Boolean);
     if (down.length){ dbg('health: offline ' + down.join(', ')); setStatus('Heads up: ' + down.join(', ') + (down.length > 1 ? ' are' : ' is') + ' off'); setTimeout(() => setStatus(listenLabel()), 7000); }
   }
-  if (h && h.bot && !h.bot.running && health) islandBadge('bot', 'Discord bot off', 'red', 6);
+  if (h && h.bot && !h.bot.running){
+    // keep the Discord bot on whenever Atlas is open (at most one restart try per 2 minutes)
+    if (Date.now() - (window._botTry || 0) > 120000){ window._botTry = Date.now(); helper('/bot-on', {}, 20000).catch(() => {}); }
+    islandBadge('bot', 'Discord bot off', 'red', 6);
+  }
   return h;
 }
 function healthSummary(h){
@@ -3578,7 +3660,8 @@ async function dockClick(id){
 }
 buildDock();
 setTimeout(refreshHealth, 1200);
-setInterval(refreshHealth, 20000);
+setInterval(() => { if (!document.hidden) refreshHealth(); }, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ refreshHealth(); refreshBatteries(); } });
 
 /* ---- Batteries (iPhone, AirPods, AirPods Max, mouse, keyboard), from the Dynamic Island ---- */
 const BAT_ICON = {
@@ -3612,7 +3695,7 @@ async function refreshBatteries(){
   return list;
 }
 setTimeout(refreshBatteries, 2000);
-setInterval(refreshBatteries, 60000);
+setInterval(() => { if (!document.hidden) refreshBatteries(); }, 90000);
 
 /* ---- Guide (Settings > Guide): read from atlas-reference.md on this PC ---- */
 function mdToHtml(md){
