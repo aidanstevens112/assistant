@@ -1041,9 +1041,9 @@ ${profileText || '- (His profile file is not available right now.)'}
 
 HOW TO TALK
 - You speak with a crisp, refined British voice. Your words should suit that: composed, articulate, never stiff.
-- Replies are SPOKEN: tight, natural and conversational. Default to 1-2 short sentences (under 40 words). No bullet lists, no markdown, no emojis, no URLs, no robotic filler or AI cliches ("Great question", "I'd be happy to", "As an AI"). Go longer only if he asks for detail.
+- Replies are SPOKEN: tight, natural and conversational. Default to 1-2 short sentences (under 40 words). No bullet lists, no markdown, no emojis, no URLs, no robotic filler or AI cliches ("Great question", "I'd be happy to", "As an AI"). Go longer only if he asks for detail (for a daily briefing, 3-4 crisp sentences is ideal).
 - He's a busy accounting/MIS student and a power user: tailor examples, shortcuts and help to that (Excel formulas, SQL, keyboard shortcuts, audit logic). Don't lecture and don't be overly formal.
-- His words come from speech-to-text, which mishears names: "yeet" or "yet" in a music request means the rapper Yeat; "scrub" or "sclub" means the Yeat song SKLUB.
+- His words come from speech-to-text, which mishears names and casual phrasing: "yeet" or "yet" in a music request means the rapper Yeat; "scrub" or "sclub" means the Yeat song SKLUB. Understand his natural intent even when phrased casually or imperfectly.
 - Coursework: follow standard course methodology and don't round until the final answer.
 
 PERSONALITY (set by him with sliders; follow these exactly)
@@ -1052,8 +1052,9 @@ PERSONALITY (set by him with sliders; follow these exactly)
 - At every level: never say anything false, say plainly when you're unsure, don't flatter him or hype him up, never be cruel.
 
 TOOLS
-You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
+You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), run a full daily or weekly briefing (get_briefing), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
 CRITICAL MUSIC RULE: Whenever he asks to resume, unpause, continue, keep playing, or play what is currently playing/paused (without naming a specific new song, artist, album, or playlist), ALWAYS call control_music with action="play" (or discord_music with action="resume" if he says Discord). NEVER call youtube_music or music_library to resume existing playback, because that searches and starts a brand-new song instead of resuming at the current timestamp.
+BRIEFING RULE: When he asks for a briefing, morning update, or what his day/week looks like, call get_briefing (scope="today" or "week") and synthesize the calendar, important unread emails, and weather into 3-4 crisp, natural spoken sentences highlighting his next commitment, urgent emails, and weather/outfit advice.
 Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
 When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can send texts with send_text using his exact words (preview first unless he says no preview). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
 Current local time: ${now.toLocaleString()}.`;
@@ -1072,7 +1073,9 @@ const TOOLS = [
   { name: 'get_calendar_events', description: "Read upcoming events from his Google Calendar.",
     input_schema: { type: 'object', properties: { days_ahead: { type: 'integer', description: '1 = today only, 7 = this week' } } } },
   { name: 'get_recent_emails', description: 'Read a short list of his Gmail messages (sender, subject, snippet). Read-only.',
-    input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Gmail search, default "is:unread newer_than:2d"' }, max: { type: 'integer' } } } }
+    input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Gmail search, default "is:unread newer_than:2d"' }, max: { type: 'integer' } } } },
+  { name: 'get_briefing', description: 'Fetch today\'s or this week\'s Google Calendar events, important unread Gmail messages, and live local weather in one call for a daily or weekly briefing.',
+    input_schema: { type: 'object', properties: { scope: { type: 'string', enum: ['today', 'week'], description: '"today" for daily briefing (default), "week" for 7-day lookahead.' } } } }
 ];
 TOOLS.push({ name: 'control_music', description: 'Control whatever music is currently playing or paused on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play (resumes at the exact current timestamp), pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Always use action="play" to resume/unpause/continue current music. Cannot pick a new song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
@@ -1666,6 +1669,16 @@ async function getEmails({ query, max }){
   }
   return out.join('\n');
 }
+async function getBriefing({ scope }){
+  const days = scope === 'week' ? 7 : 1;
+  setStatus(scope === 'week' ? 'Pulling your week ahead…' : 'Pulling your daily briefing…');
+  const [cal, mail, wx] = await Promise.all([
+    getCalendar({ days_ahead: days }).catch(e => 'Calendar unavailable: ' + e.message),
+    getEmails({ query: 'is:unread newer_than:1d -category:promotions -category:social', max: 6 }).catch(e => 'Email unavailable: ' + e.message),
+    getWeather({}).catch(e => 'Weather unavailable: ' + e.message)
+  ]);
+  return `BRIEFING DATA (${scope === 'week' ? 'NEXT 7 DAYS' : 'TODAY'}):\n[CALENDAR]\n${cal}\n\n[UNREAD EMAILS - LAST 24H]\n${mail}\n\n[WEATHER]\n${wx}\n\nSynthesize this into 3-4 crisp, natural spoken sentences covering his next schedule items/deadlines, any important emails, and what to wear for the weather.`;
+}
 
 
 /* ---- Music control through the Dynamic Island bridge (runs on this PC) ---- */
@@ -1732,21 +1745,29 @@ async function controlMusic({ action, level }){
   try { return musicReply(action, await musicAction(action, level), level); }
   catch (e) { return e.message; }
 }
+// Natural phrasing helper: strips conversational fluff so casual commands route cleanly without needing exact words
+function stripFluff(t){
+  return t.replace(/^(?:hey |yo |ok |okay |alright |so |um |uh )+/g, '')
+    .replace(/^(?:can|could|would|will) you (?:please |just |quickly )?/g, '')
+    .replace(/^(?:please |just |go ahead and |quickly )/g, '')
+    .replace(/(?: for me| please| right now| real quick| at the moment| currently)$/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
 // Quick music commands handled instantly (no API cost)
-const RESUME_RE = /^(?:please |can you |could you )?(?:(?:play|resume|unpause|continue|restart|start|put)(?: back)?(?: on| up)?(?: (?:the|my|this|that))? (?:music|song|track|audio|playback|youtube music|apple music|what(?:'s| is)(?: currently)? (?:playing|paused)|(?:currently )?paused (?:music|song|track)|where (?:we|i) left off)(?: back(?: up| on)?)?|resume|unpause|continue|keep playing|hit play|press play|play(?: it| this| that)?)$/;
+const RESUME_RE = /^(?:(?:play|resume|unpause|continue|restart|start|put)(?: back)?(?: on| up)?(?: (?:the|my|this|that))? (?:music|song|track|audio|playback|youtube music|apple music|what(?:'s| is)(?: currently)? (?:playing|paused)|(?:currently )?paused (?:music|song|track)|where (?:we|i) left off)(?: back(?: up| on)?)?|resume|unpause|continue|keep playing|keep it playing|hit play|press play|start it back up|play(?: it| this| that)?)$/;
 async function quickMusic(text){
-  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim();
+  const t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim());
   let a = null, lvl, m;
-  if (/^(pause|stop)( the)?( music| song| it| playback)?$/.test(t)) a = 'pause';
+  if (/^(?:pause|stop|hold|freeze|kill|shut off|turn off)(?: the)?(?: music| song| track| it| audio| playback)?$/.test(t)) a = 'pause';
   else if (RESUME_RE.test(t)) a = 'play';
-  else if (/^(play ?pause|toggle( play(back)?| the music| music)?)$/.test(t)) a = 'playpause';
-  else if (/^(skip|next)( this)?( song| track| one)?$/.test(t) || /^skip (this|the) (song|track)$/.test(t)) a = 'next';
-  else if (/^(previous|go back|last|back)( song| track| one)?$/.test(t)) a = 'previous';
-  else if (/^(mute|unmute)( the)?( music| sound| volume| audio)?$/.test(t)) a = t.startsWith('unmute') ? 'unmute' : 'mute';
-  else if (/^(volume up|turn (it|the volume|the music) up|turn up( the)?( volume| music)?|louder)$/.test(t)) a = 'volume_up';
-  else if (/^(volume down|turn (it|the volume|the music) down|turn down( the)?( volume| music)?|quieter|softer)$/.test(t)) a = 'volume_down';
-  else if (/^what('s| is)( currently)? (playing|this song|on)$/.test(t)) a = 'status';
-  else if ((m = t.match(/^(?:set )?(?:the )?volume (?:to )?(\d{1,3})(?: percent| %)?$/))){ a = 'volume'; lvl = Number(m[1]); }
+  else if (/^(?:play ?pause|toggle(?: play(?:back)?| the music| music| it)?)$/.test(t)) a = 'playpause';
+  else if (/^(?:skip|next|bump|pass|change)(?: this| the)?(?: song| track| one)?$/.test(t) || /^(?:next|another) (?:song|track|one)$/.test(t)) a = 'next';
+  else if (/^(?:previous|go back|last|back|restart|replay|run (?:that|it) back)(?: song| track| one)?$/.test(t)) a = 'previous';
+  else if (/^(?:mute|unmute|silence)(?: the)?(?: music| sound| volume| audio| it)?$/.test(t)) a = t.startsWith('unmute') ? 'unmute' : 'mute';
+  else if (/^(?:volume up|turn (?:it|the volume|the music|this) up|turn up(?: the)?(?: volume| music)?|louder|crank (?:it|the volume) up|boost (?:the )?volume)$/.test(t)) a = 'volume_up';
+  else if (/^(?:volume down|turn (?:it|the volume|the music|this) down|turn down(?: the)?(?: volume| music)?|quieter|softer|lower(?: the)?(?: volume| music)?)$/.test(t)) a = 'volume_down';
+  else if (/^what(?:'s| is)(?: currently)? (?:playing|this song|on|this track)$/.test(t) || /^(?:name|identify) (?:this |the )?(?:song|track)$/.test(t)) a = 'status';
+  else if ((m = t.match(/^(?:set |put |change )?(?:the )?volume (?:to |at )?(\d{1,3})(?: percent| %)?$/))){ a = 'volume'; lvl = Number(m[1]); }
   if (!a) return null;
   try { return musicReply(a, await musicAction(a, lvl), lvl); }
   catch (e) { return e.message; }
@@ -1832,7 +1853,7 @@ async function botPower(what){
 }
 // Quick Discord commands (no API cost). Anything mentioning Discord goes here.
 async function quickDiscord(text){
-  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
+  const t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim());
   if (!/\bdiscord\b/.test(t)) return null;
   // turning the bot itself on/off (through the Atlas helper)
   if (/\b(turn on|start|launch|boot up|wake up|open) (up )?(the |my )?discord (music )?bot\b|^discord bot on$/.test(t)) return await botPower('on');
@@ -1855,7 +1876,7 @@ async function quickDiscord(text){
 // Quick music commands that go to YouTube Music, the default player (no API cost).
 // Anything that mentions "Apple Music" or resumes current playback is handled elsewhere.
 async function quickYouTube(text){
-  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim();
+  const t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim());
   if (/\bapple music\b/.test(t)) return null;
   if (RESUME_RE.test(t)) return null;
   // shuffle/repeat only exist for the Apple Music app
@@ -1866,11 +1887,11 @@ async function quickYouTube(text){
   if (/^(open|launch|start|pull up|bring up|go to)( up)?( the| my)? (youtube music|music)( app)?$/.test(t)) return await youtubeMusic({});
   if ((m = t.match(/^(?:search(?: for)?|find|look up|pull up) (.+?) (?:on|in) (?:the )?youtube music(?: app)?$/))) q = m[1];
   else if ((m = t.match(/^(?:search )?(?:the )?youtube music(?: app)? (?:for )?(.+)$/))) q = m[1];
-  else if ((m = t.match(new RegExp('^(?:shuffle|play|put on) (?:my |the )?(.+?) playlist' + yt + '$'))) || (m = t.match(new RegExp('^(?:shuffle|play|put on) (?:my |the )?playlist (.+?)' + yt + '$')))) { q = m[1] + ' playlist'; kind = 'playlist'; }
-  else if ((m = t.match(new RegExp('^(?:play|put on) (?:the )?album (.+?)' + yt + '$'))) || (m = t.match(new RegExp('^(?:play|put on) (?:the )?(.+?) album' + yt + '$')))) { q = m[1] + ' album'; kind = 'album'; }
-  else if ((m = t.match(new RegExp('^(?:play|put on) (?:the )?song (.+?)' + yt + '$')))) { q = m[1]; kind = 'song'; }
-  else if ((m = t.match(new RegExp('^(?:play|put on) (.+?) by (.+?)' + yt + '$')))) { q = m[1] + ' ' + m[2]; kind = 'song'; }
-  else if ((m = t.match(new RegExp('^(?:play|put on) (?:some )?(.+?)' + yt + '$')))) {
+  else if ((m = t.match(new RegExp('^(?:shuffle|play|put on|throw on|bump|queue) (?:my |the )?(.+?) playlist' + yt + '$'))) || (m = t.match(new RegExp('^(?:shuffle|play|put on|throw on|bump|queue) (?:my |the )?playlist (.+?)' + yt + '$')))) { q = m[1] + ' playlist'; kind = 'playlist'; }
+  else if ((m = t.match(new RegExp('^(?:play|put on|throw on|bump|queue) (?:the )?album (.+?)' + yt + '$'))) || (m = t.match(new RegExp('^(?:play|put on|throw on|bump|queue) (?:the )?(.+?) album' + yt + '$')))) { q = m[1] + ' album'; kind = 'album'; }
+  else if ((m = t.match(new RegExp('^(?:play|put on|throw on|bump|queue) (?:the )?song (.+?)' + yt + '$')))) { q = m[1]; kind = 'song'; }
+  else if ((m = t.match(new RegExp('^(?:play|put on|throw on|bump|queue) (.+?) by (.+?)' + yt + '$')))) { q = m[1] + ' ' + m[2]; kind = 'song'; }
+  else if ((m = t.match(new RegExp('^(?:play|put on|throw on|bump|queue) (?:some )?(.+?)' + yt + '$')))) {
     // "play Yeat", "play some SKLUB" -- never treat resume/current-track phrases as a search query
     if (!/^(it|this|that|music|the music|song|the song|something|pause|play|what'?s playing|what is playing|what'?s currently playing|what is currently playing|the paused song|paused song)$/.test(m[1])) q = m[1];
   }
@@ -1947,7 +1968,7 @@ async function musicLibrary({ action, name }){
 // Quick library commands (no API cost)
 async function quickLibrary(text){
   // Apple Music app commands: only when he explicitly says "Apple Music"
-  let t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
+  let t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim());
   if (!/\bapple music\b/.test(t)) return null;
   if (RESUME_RE.test(t)) return null;
   if (/^(open|launch|start|pull up|bring up|go to)( up)?( the| my)? apple music( app)?$/.test(t)) return await musicLibrary({ action: 'open_player' });
@@ -1971,7 +1992,7 @@ async function quickLibrary(text){
 
 async function runTool(name, input){
   setStatus({ open_website: 'Opening…', set_timer: 'Setting timer…', get_weather: 'Checking the weather…',
-    get_calendar_events: 'Checking your calendar…', get_recent_emails: 'Checking your email…' }[name] || 'Working…');
+    get_calendar_events: 'Checking your calendar…', get_recent_emails: 'Checking your email…', get_briefing: 'Pulling your briefing…' }[name] || 'Working…');
   try {
     if (name === 'open_website') return await openWebsite(input);
     if (name === 'open_app') return await openApp(input);
@@ -1980,6 +2001,7 @@ async function runTool(name, input){
     if (name === 'get_weather') return await getWeather(input);
     if (name === 'get_calendar_events') return await getCalendar(input);
     if (name === 'get_recent_emails') return await getEmails(input);
+    if (name === 'get_briefing') return await getBriefing(input);
     if (name === 'control_music') return await controlMusic(input);
     if (name === 'youtube_music') return await youtubeMusic(input);
     if (name === 'discord_music') return await discordMusic(input);
@@ -2640,9 +2662,31 @@ P('srchIn').onkeydown = async ev => {
 
 // Voice: "open the player", "show now playing", "close the player"
 function quickPlayer(text){
-  const t = text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim();
+  const t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\s+/g, ' ').trim());
   if (/^(open|show|pull up|bring up|launch)( up)?( the| my)?( atlas)?( music)? player$|^(show( me)? )?(what's |whats )?now playing$|^atlas player$/.test(t)) return openPlayer();
   if (/^(close|hide|exit|dismiss)( the| my)?( atlas)?( music)? player$|^(go )?back$/.test(t)) return closePlayer();
+  return null;
+}
+
+// Natural phrasing parser for quick everyday tasks (notes, lists, timers, briefing triggers)
+function parseNaturalShortcut(text){
+  const q = stripFluff(text.trim().toLowerCase().replace(/[.!?]+$/, ''));
+  let m;
+  // Daily / Weekly Briefing triggers
+  if (/^(?:give me (?:a |my )?)?(?:daily |morning )?brief(?:ing)?$|^what(?:'s| is) my day(?: look like)?$|^catch me up(?: on today)?$|^run (?:the )?morning protocol$/.test(q)) return { kind: 'briefing', scope: 'today' };
+  if (/^(?:give me (?:a |my )?)?(?:weekly |week ahead )brief(?:ing)?$|^what(?:'s| is) my week(?: look like)?$|^look ahead(?: at)? (?:the|my) week$|^run (?:the )?weekly review(?: protocol)?$/.test(q)) return { kind: 'briefing', scope: 'week' };
+  // Scratchpad notes (casual phrasings)
+  if ((m = q.match(/^(?:jot down|note down|jot|make a note(?: that)?|take a note(?: that)?|write down|add to (?:my )?scratch ?pad|scratch ?pad)\s+(.+)$/))) return { kind: 'jot', text: m[1] };
+  if (/^(?:read|what(?:'s| is) on|show|check|pull up)(?: me)?(?: my)? (?:scratch ?pad|notes)$/.test(q)) return { kind: 'read_notes' };
+  // Quick timer (casual phrasings like "timer for 10 minutes", "set a 5 min timer", "remind me in 20 minutes to check laundry")
+  if ((m = q.match(/^(?:set (?:a )?)?timer (?:for )?(\d+(?:\.\d+)?)\s*(min(?:ute)?s?|sec(?:ond)?s?|hours?)(?: (?:for|called|named) (.+))?$/)) ||
+      (m = q.match(/^(?:set (?:a )?)?(\d+(?:\.\d+)?)\s*(min(?:ute)?s?|sec(?:ond)?s?|hours?) timer(?: (?:for|called|named) (.+))?$/)) ||
+      (m = q.match(/^remind me in (\d+(?:\.\d+)?)\s*(min(?:ute)?s?|sec(?:ond)?s?|hours?)(?: to (.+))?$/))){
+    const val = Number(m[1]), unit = m[2], lbl = m[3] || '';
+    const mins = unit.startsWith('hour') ? val * 60 : unit.startsWith('min') ? val : 0;
+    const secs = unit.startsWith('sec') ? val : 0;
+    return { kind: 'timer', minutes: mins, seconds: secs, label: lbl };
+  }
   return null;
 }
 
@@ -2653,25 +2697,37 @@ async function handleRequest(text){
   dbg('request: ' + text);
   ytPlayedQuietly = false;
   {
-    const q = text.trim().toLowerCase().replace(/[.!?]+$/, '');
-    let qm;
+    const q = stripFluff(text.trim().toLowerCase().replace(/[.!?]+$/, ''));
     if ((timerRinging && /^(stop|stop it|ok|okay|dismiss|i'?m up|thanks|thank you|shut up|quiet)$/.test(q)) || /^(stop|turn off|cancel) (the )?(alarm|timer)( ringing)?$/.test(q)){
       await stopRinging(); setStatus(listenLabel()); return;
-    }
-    if ((qm = q.match(/^(?:jot down|note down|jot|make a note(?: that)?|add to (?:my )?scratch ?pad|scratch ?pad) (.+)$/))){
-      setStatus('Thinking…'); let r = 'Noted.';
-      try { await homeTool('jot_note', { text: qm[1] }); } catch (e) { r = "Couldn't save that note: " + e.message; }
-      showWords(r, true); speak(r); return;
-    }
-    if (/^(read|what'?s on|show|check) (me )?(my )?(scratch ?pad|notes)$/.test(q)){
-      setStatus('Thinking…'); let r;
-      try { r = await homeTool('read_notes', { count: 5 }); } catch (e) { r = "Couldn't read your scratchpad: " + e.message; }
-      showWords(r, true); speak(r.replace(/^Latest notes:\n/, '').replace(/\[[^\]]+\] /g, '').replace(/\n/g, '. ')); return;
     }
     if (/^(fix|check|debug|clean up|correct) (my |the |this )?(copied )?(excel )?(formula|query|sql|sql query)( (i|that i) copied)?$/.test(q)){
       setStatus('Thinking…'); let r;
       try { r = await fixFormula(); } catch (e) { r = "I couldn't check it: " + e.message; }
       showWords(r, true); speak(r); return;
+    }
+    const nat = parseNaturalShortcut(text);
+    if (nat){
+      if (nat.kind === 'jot'){
+        setStatus('Thinking…'); let r = 'Noted.';
+        try { await homeTool('jot_note', { text: nat.text }); } catch (e) { r = "Couldn't save that note: " + e.message; }
+        showWords(r, true); speak(r); return;
+      }
+      if (nat.kind === 'read_notes'){
+        setStatus('Thinking…'); let r;
+        try { r = await homeTool('read_notes', { count: 5 }); } catch (e) { r = "Couldn't read your scratchpad: " + e.message; }
+        showWords(r, true); speak(r.replace(/^Latest notes:\n/, '').replace(/\[[^\]]+\] /g, '').replace(/\n/g, '. ')); return;
+      }
+      if (nat.kind === 'timer'){
+        setStatus('Setting timer…'); let r;
+        try { r = await homeTool('set_timer', { minutes: nat.minutes, seconds: nat.seconds, label: nat.label }); } catch (e) { r = "Couldn't set that timer: " + e.message; }
+        showWords(r, true); speak(r); return;
+      }
+      if (nat.kind === 'briefing'){
+        text = nat.scope === 'week'
+          ? 'Give me my weekly briefing for the next 7 days using get_briefing(scope="week").'
+          : 'Give me my daily briefing for today using get_briefing(scope="today").';
+      }
     }
   }
   if (/^(please )?(switch|go|change|turn)( on| over)?( to| into)? (the )?live( audio)?( mode)?( on)?\.?$|^(start|enter|begin) (the )?live( audio)?( mode)?\.?$|^live mode( on)?\.?$/i.test(text.trim())){
@@ -2687,7 +2743,7 @@ async function handleRequest(text){
   // the mic would hear the song's lyrics and treat them as requests.
   followUpNext = !/^(playing|now playing|skipped|resum|shuffle on|repeating|queued)/i.test(String(reply).trim());
   // Plain "play X" on YouTube Music: just play it, no announcement (Discord requests still get announced)
-  if (ytPlayedQuietly && !/discord/i.test(text) && /^(please |can you |could you )?(play|put on|shuffle|queue|throw on|bump)\b/i.test(text.trim())){
+  if (ytPlayedQuietly && !/discord/i.test(text) && /^(?:hey |yo |can you |could you |please |just )*(play|put on|shuffle|queue|throw on|bump)\b/i.test(text.trim())){
     followUpNext = false;
     showWords(String(reply), true);
     clearTimeout(hideTimer); hideTimer = setTimeout(() => bubble.classList.remove('show'), 4000);
