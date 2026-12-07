@@ -397,6 +397,12 @@
       <div class="row" style="margin-top:4px"><button id="scrSetup" type="button">SET UP SCREENS</button></div>
       <div id="scrRows"></div>
       <div class="hint" id="scrState">Click Set up screens with your monitors plugged in. Chrome will ask permission once.</div>
+      <details class="more" style="margin-top:14px"><summary>Advanced</summary>
+        <label style="display:flex;gap:8px;align-items:center">
+          <input id="sYtChrome" type="checkbox"> Chrome backup for YouTube Music
+        </label>
+        <div class="hint">Off = Atlas only uses the YouTube Music app (faster). Atlas will tell you if you need to turn this on.</div>
+      </details>
       </section>
       <section class="sect" data-tab="look" hidden>
       <div class="sectHint">Background image.</div>
@@ -900,6 +906,7 @@ function openSettings(){
   $('sName').value = S.assistantName; $('sUser').value = S.userName; $('sGreet').value = S.greeting;
   $('sUseEl').checked = !!S.useEl; $('sElKey').value = S.elKey || ''; $('sElVoice').value = S.elVoice || '';
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
+  $('sYtChrome').checked = !!S.ytChromeFallback;
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
   $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8);
   $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
@@ -919,8 +926,13 @@ function readForm(){
   S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value);
   S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
   S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value);
+  S.ytChromeFallback = $('sYtChrome').checked;
   if (pendingBg !== null) S.background = pendingBg;
+  setTimeout(syncYtConfig, 0);
 }
+// Tell the helper whether the old Chrome way of driving YouTube Music is allowed (Settings > Apps switch)
+function syncYtConfig(){ helper('/yt-config', { chromeFallback: !!S.ytChromeFallback }, 5000).catch(() => {}); }
+setTimeout(syncYtConfig, 2500);
 
 // ---- Settings tabs ----
 function showSetTab(tab){
@@ -1083,7 +1095,7 @@ TOOLS.push({ name: 'show_player', description: 'Open or close the Atlas Player p
   input_schema: { type: 'object', properties: { open: { type: 'boolean' } }, required: ['open'] } });
 TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known). bot_on / bot_off turn the bot program itself on or off; bot_status says whether it is running.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status','bot_on','bot_off','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
-TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player for starting a SPECIFIC new song, artist, album, or playlist. Open YouTube Music (his installed Chrome app), or search and play a specific track/playlist (include the artist when known, e.g. "Sunflower Post Malone"). NEVER use this to resume, unpause, continue, or play what is currently paused—use control_music(action="play") for resuming.',
+TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player for starting a SPECIFIC new song, artist, album, or playlist. Open YouTube Music (his YouTube Music for Desktop app), or search and play a specific track/playlist (include the artist when known, e.g. "Sunflower Post Malone"). NEVER use this to resume, unpause, continue, or play what is currently paused—use control_music(action="play") for resuming.',
   input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Specific song, artist, album, or playlist to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
 TOOLS.push({ name: 'music_library', description: "ONLY when he explicitly says 'Apple Music': play music in his Apple Music app (one of his playlists, or any song or album, include the artist when known), shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Otherwise use youtube_music. For pause/skip/volume use control_music.",
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play_playlist','shuffle_playlist','play_album','play_song','play_any','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','open_player'] }, name: { type: 'string', description: 'Name of the playlist, album or song (add the artist for songs/albums when known)' } }, required: ['action'] } });
@@ -1787,7 +1799,13 @@ async function youtubeMusic({ query, kind }){
   catch (e) { err = e; }
   if (d && q) ytPlayedQuietly = true; // started a song in YouTube Music: no need to announce it
   if (d) return q ? `Playing ${d.playing} on YouTube Music.` : 'YouTube Music is open.';
-  // helper not running (or the page changed): fall back to opening the search page
+  if (!S.ytChromeFallback){
+    // Chrome backup is off: don't open Chrome, just say what's wrong and how to fix it
+    if (!err) return "The Atlas helper isn't running, so I can't reach YouTube Music. Start the helper and try again.";
+    return /Chrome backup/.test(err.message) ? err.message
+      : "YouTube Music had a problem: " + err.message + " If it keeps happening, turn on Chrome backup in Settings > Apps > Advanced.";
+  }
+  // Chrome backup is on: fall back to opening the search page
   window.open(ytUrl(q), '_blank');
   return err ? `I opened the YouTube Music search, but couldn't press play myself: ${err.message}` : (q ? `Pulled up ${q} on YouTube Music. The Atlas helper isn't running, so press play yourself.` : 'YouTube Music is open.');
 }
@@ -2455,10 +2473,48 @@ function showTab(id){
 }
 
 /* ---- now playing ---- */
+/* ---- YouTube Music for Desktop (YTMDesktop2): read its local API directly (fast, no Chrome scraping) ---- */
+const YTMD = 'http://127.0.0.1:13091';
+let ytmdLast = null;          // last answer from the app (or null if it's closed)
+async function ytmdNow(){
+  const get = async path => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 900);
+    try { const r = await fetch(YTMD + path, { signal: ac.signal, cache: 'no-store' }); return r.ok ? await r.json() : null; } finally { clearTimeout(tm); } };
+  try {
+    const [t, st] = await Promise.all([get('/track'), get('/track/state').catch(() => null)]);
+    if (!t || !t.video || !t.video.videoId){ ytmdLast = { running: true }; return ytmdLast; }
+    const v = t.video, thumbs = (v.thumbnail && v.thumbnail.thumbnails) || [];
+    const best = thumbs.slice().sort((a, b) => (b.width || 0) - (a.width || 0))[0];
+    let playing = false, position = null, duration = Number(v.lengthSeconds) || 0;
+    if (st && typeof st === 'object'){
+      if (typeof st.isPlaying === 'boolean') playing = st.isPlaying; else if (typeof st.playing === 'boolean') playing = st.playing;
+      for (const k of ['progress', 'currentTime', 'position', 'time']) if (typeof st[k] === 'number'){ position = st[k]; break; }
+      for (const k of ['duration', 'totalTime']) if (typeof st[k] === 'number' && st[k] > 0){ duration = st[k]; break; }
+    }
+    ytmdLast = { running: true, videoId: v.videoId, title: v.title || '', artist: (t.music && t.music.artist) || v.author || '',
+      artworkUrl: (t.meta && t.meta.thumbnail) || (best && best.url) || ('https://i.ytimg.com/vi/' + v.videoId + '/hqdefault.jpg'),
+      playing, position, duration };
+    return ytmdLast;
+  } catch (e) { ytmdLast = null; return null; }
+}
+const sameSong = (a, b) => normName(a) && normName(a) === normName(b);
 async function pollNowPlaying(){
   let d = null;
-  try { d = await (await islandGet('/status')).json(); } catch (e) {}
+  const [isl, ym] = await Promise.all([
+    (async () => { try { return await (await islandGet('/status')).json(); } catch (e) { return null; } })(),
+    ytmdNow()
+  ]);
+  d = isl;
+  const ymHas = ym && ym.videoId;
+  if ((!d || !d.ok) && ymHas){
+    // Dynamic Island is down but the YouTube Music app is playing: show it straight from the app
+    d = { ok: true, title: ym.title, artist: ym.artist, playing: ym.playing, duration: ym.duration, position: ym.position, app: 'ytmdesktop' };
+  }
   if (!d || !d.ok){ np = null; renderNowPlaying(true); return; }
+  if (ymHas && (!d.title || sameSong(d.title, ym.title))){
+    // same song in Windows and the app: attach the app's video id + cover (no Chrome address lookups needed)
+    d.videoId = ym.videoId; d.artworkUrl = ym.artworkUrl; d.fromYtmd = true;
+    if (!d.title){ d.title = ym.title; d.artist = ym.artist; }
+  }
   np = d; npAt = performance.now();
   renderNowPlaying(false);
 }
@@ -2508,6 +2564,11 @@ async function itunesArt(title, artist){
 async function loadArt(){
   const my = ++artToken, song = np ? { ...np } : null;
   if (!song || !song.title){ setArt(null); return; }
+  // YouTube Music for Desktop gave us the cover directly: use it right away
+  if (song.fromYtmd && (song.artworkUrl || song.videoId)){
+    setArt(song.artworkUrl || ('https://i.ytimg.com/vi/' + song.videoId + '/hqdefault.jpg'));
+    return;
+  }
   const fromChrome = /^Chrome\./i.test(song.app || '');
   if (!fromChrome && song.hasArt !== false){
     try {
@@ -2519,7 +2580,7 @@ async function loadArt(){
   await new Promise(r => setTimeout(r, 1200));
   if (my !== artToken) return;
   let vid = null;
-  try { const d = await helper('/yt-now', {}, 15000); vid = d && d.videoId; } catch (e) {}
+  try { const d = await helper('/yt-now', {}, 15000); vid = d && d.videoId; if (d && d.source === 'ytmd' && d.artworkUrl){ if (my === artToken) setArt(d.artworkUrl); return; } } catch (e) {}
   if (my !== artToken) return;
   if (vid){
     setArt('https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg');
