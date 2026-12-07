@@ -1,7 +1,7 @@
 // Tiny service worker: lets Chrome/Edge install Atlas as an app
 // and keeps it working offline after the first visit.
 // Always tries the internet first, so updates show up right away.
-const CACHE = 'assistant-v67';
+const CACHE = 'assistant-v68';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(

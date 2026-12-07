@@ -432,6 +432,10 @@
       <label for="sGreet">Greeting</label>
       <textarea id="sGreet"></textarea>
       <div class="hint">Fill-ins: {greet} = Good morning/afternoon/evening, {user}, {name}, {time}, {day}</div>
+      <label for="sBudget" style="margin-top:14px">Monthly AI budget ($)</label>
+      <input id="sBudget" type="number" min="1" step="1" placeholder="10">
+      <div class="hint" id="spendInfo">AI spending this month: loading...</div>
+      <div class="hint">Estimate from Google's price list, counted by the helper on your PC (every device). Google AI Studio shows the real bill.</div>
       </section>
       <section class="sect" data-tab="voice" hidden>
       <div class="sectHint">How Atlas sounds. The accent always stays British.</div>
@@ -1060,7 +1064,7 @@ function openSettings(){
   $('sYtChrome').checked = !!S.ytChromeFallback;
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
   $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8); $('sBarge').value = S.bargeIn || 'name';
-  $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
+  $('sBudget').value = S.budget || 10; $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; $('sCuss').value = S.cuss ?? 0; $('sFilters').checked = S.filters !== false; showDials();
   $('sRate').value = S.rate; $('rateVal').textContent = Number(S.rate).toFixed(2) + 'x';
   pendingBg = null; showBgPreview(S.background); fillVoiceList(); syncVoiceBoxes(); showSetTab('general'); panel.classList.add('show');
@@ -1075,7 +1079,7 @@ function readForm(){
   S.voiceEngine = $('sVoiceEngine').value; S.gVoice = $('sGVoice').value; S.useEl = S.voiceEngine === 'elevenlabs'; S.elKey = $('sElKey').value.trim(); S.elVoice = $('sElVoice').value.trim();
   S.bgBright = Number($('sBgB').value);
   S.listen = $('sListen').checked; S.wakeWord = $('sWake').value.trim(); S.claudeKey = $('sClaudeKey').value.trim(); S.brain = $('sModel').value; S.followUp = Number($('sFollow').value); S.bargeIn = $('sBarge').value;
-  S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
+  S.budget = Math.max(1, Number($('sBudget').value) || 10); S.homeCity = $('sCity').value.trim() || 'College Station, TX'; S.gClientId = $('sGClient').value.trim();
   S.humor = Number($('sHumor').value); S.blunt = Number($('sBlunt').value); S.cuss = Number($('sCuss').value);
   S.ytChromeFallback = $('sYtChrome').checked; S.filters = $('sFilters').checked;
   if (pendingBg !== null) S.background = pendingBg;
@@ -1266,6 +1270,7 @@ function recentNote(){
   return '\n\nRECENTLY (for context like "that" or "again"; never list these unprompted): ' + recentActs.slice(-4).map(r => `${r.ago()}: "${r.phrase}"${r.tools.length ? ' (' + r.tools.join(', ') + ')' : ''}`).join('; ') + '.';
 }
 function logRequest(reply){
+  setTimeout(() => { try { refreshUsage(); } catch (e) {} }, 1500);   // spending meter
   if (!reqLog) return;
   const r = reqLog; reqLog = null;
   const ok = !looksFailed(String(reply || '').slice(0, 160));
@@ -3116,7 +3121,7 @@ async function handleRequest(text){
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
   reqLog = { phrase: text, route: 'local', tools: [], t0: Date.now() };
-  let reply = quickPlayer(text) || (await quickWidgets(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
+  let reply = quickPlayer(text) || (await quickWidgets(text)) || (await quickSpend(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
   catch (e) { dbg('brain error: ' + (e && e.message)); reply = "I can't reach my brain right now. Check your internet."; }
   setStatus(listenLabel());
@@ -3525,6 +3530,7 @@ async function onLiveMessage(ev){
     }, 2000);
     return;
   }
+  if (m.usageMetadata) helper('/usage', { action: 'add', model: LIVE_MODEL, usage: m.usageMetadata }, 5000).catch(() => {});   // spending meter
   const sc = m.serverContent;
   if (sc){
     if (sc.interrupted){ // he talked over Atlas: stop playing at once
@@ -3649,7 +3655,8 @@ const DOCK = [
   { id: 'island', label: 'Island', tip: 'Dynamic Island: click to turn on/off' },
   { id: 'bot', label: 'Discord', tip: 'Discord music bot: click to turn on/off' },
   { id: 'ytmd', label: 'YT Music', tip: 'YouTube Music app: click to open it' },
-  { id: 'phoneLink', label: 'Phone', tip: 'Phone Link (texts + iPhone): click to open it' }
+  { id: 'phoneLink', label: 'Phone', tip: 'Phone Link (texts + iPhone): click to open it' },
+  { id: 'spend', label: '$ --', tip: 'AI spending this month (estimate): click for details' }
 ];
 let health = null, healthWarned = false;
 function buildDock(){
@@ -3713,11 +3720,46 @@ async function dockClick(id){
     else if (id === 'bot') showWords(await botPower(health && health.bot && health.bot.running ? 'off' : 'on'), true);
     else if (id === 'ytmd') await helper('/yt-show', {}, 30000);
     else if (id === 'phoneLink') await helper('/open-app', { name: 'Phone Link' }, 10000);
+    else if (id === 'spend') showWords(spendText(await refreshUsage()), true);
   } catch (e) { showWords(e.message, true); }
   setTimeout(refreshHealth, 1500); setTimeout(refreshHealth, 6000);
 }
+/* ---- Spending meter: estimated Gemini cost this month (counted by the helper, see /usage) ---- */
+let usage = null;
+const money = v => '$' + (Number(v) || 0).toFixed(2);
+async function refreshUsage(){
+  try { usage = await helper('/usage', { action: 'summary' }, 6000); } catch (e) { usage = null; }
+  const c = P('chip-spend'), budget = Number(S.budget) || 10;
+  if (c){
+    c.classList.remove('on', 'off', 'busy');
+    if (usage && usage.ok){
+      c.innerHTML = '<i></i>' + money(usage.total) + ' / ' + money(budget).replace('.00', '');
+      c.classList.add(usage.total >= budget ? 'off' : usage.projected > budget * 0.9 ? 'busy' : 'on');
+    } else c.innerHTML = '<i></i>$ --';
+  }
+  const info = P('spendInfo');
+  if (info) info.textContent = usage && usage.ok
+    ? `AI spending this month: ${money(usage.total)} of ${money(budget)} (today ${money(usage.today)}, on pace for about ${money(usage.projected)}). Chat ${money(usage.chat)}, voice ${money(usage.voice)}, live ${money(usage.live)}.` + (usage.since ? ` Counting since ${usage.since}.` : '')
+    : 'AI spending this month: the helper is off, so the meter is paused.';
+  return usage;
+}
+function spendText(u){
+  if (!u || !u.ok) return "I can't read the spending meter right now: the helper is off.";
+  const budget = Number(S.budget) || 10;
+  return `About ${money(u.total)} so far this month, ${money(u.today)} today. At this pace you'll land around ${money(u.projected)}, ` +
+         (u.projected > budget ? `which is over your ${money(budget)} budget.` : `under your ${money(budget)} budget.`) + ' That is an estimate; AI Studio has the exact bill.';
+}
+async function quickSpend(text){
+  const t = text.toLowerCase();
+  if (!/\b(cost|costs|costing|spent|spend|spending|bill|budget)\b/.test(t)) return null;
+  if (!/\b(you|atlas|ai|gemini|month|so far|today|this)\b/.test(t) || /\b(stock|price of|how much is a|how much does a)\b/.test(t)) return null;
+  return spendText(await refreshUsage());
+}
+
 buildDock();
 setTimeout(refreshHealth, 1200);
+setTimeout(refreshUsage, 1800);
+setInterval(() => { if (!document.hidden) refreshUsage(); }, 60000);
 setInterval(() => { if (!document.hidden) refreshHealth(); }, 45000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ refreshHealth(); refreshBatteries(); } });
 
