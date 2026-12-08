@@ -3784,11 +3784,16 @@ async function runMusicTest(){
   const ov = P('abTest'); ov.classList.add('show'); P('abResults').innerHTML = ''; P('abSong').textContent = 'Getting ready…';
   Object.assign(abTest, { active: true, stop: false, wait: null, results: [] });
   try {
-    const lib = await helper('/yt-lib-browse', {}, 15000);
+    let lib = await helper('/yt-lib-browse', {}, 15000);
+    if (!lib || !lib.ready || !(lib.playlists || []).length){   // no saved song list yet: read it from the app now
+      P('abMsg').textContent = 'Reading your YouTube Music playlists first (about a minute)…';
+      try { await helper('/yt-library', { action: 'refresh' }, 240000); } catch (e) { dbg('music test: library refresh failed: ' + e.message); }
+      lib = await helper('/yt-lib-browse', {}, 15000);
+    }
     if (!lib || !lib.ready) throw new Error("your YouTube Music library isn't loaded yet");
     const lists = lib.playlists || [];
     const main = lists.find(p => /^main$/i.test(String(p.title).trim())) || lists.slice().sort((a, b) => b.count - a.count)[0];
-    if (!main) throw new Error('no playlists found');
+    if (!main) throw new Error("I couldn't read your YouTube Music playlists");
     const tl = await helper('/yt-lib-browse', { playlistId: main.playlistId }, 15000);
     const pool = abShuffle((tl.tracks || []).filter(t => t.videoId));
     if (!pool.length) throw new Error('the ' + main.title + ' playlist looks empty');
