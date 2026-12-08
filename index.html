@@ -3809,18 +3809,24 @@ async function abLoad(item){
   }
   return { dur, videoId: f.videoId, amQuery: title + ' ' + (f.artist || ''), want, title: f.title, artist: f.artist || '' };
 }
-// start one version from the very beginning of the song: YouTube Music re-opens the song, Apple Music
-// re-picks it from its search results (both start at 0:00). No seeking at all.
+// start one version from the very beginning of the song (no seeking), and confirm it's really playing
 async function abStartAt(svc, ld){
   if (svc === 'yt'){
     await helper('/yt-play-track', { videoId: ld.videoId }, 20000);
-    try { await abYt('seek', { seconds: 0 }); await abYt('play'); } catch (e) {}   // in case the app kept its old spot
-    for (let i = 0; i < 10; i++){ await abSleep(300); const n = await ytNow(); if (n && n.videoId === ld.videoId && n.playing) break; }
-    return true;
+    let n = null;
+    for (let i = 0; i < 10; i++){ await abSleep(300); n = await ytNow(); if (n && n.videoId === ld.videoId && n.playing) break; }
+    if (!(n && n.playing)){ try { await abYt('play'); } catch (e) {} await abSleep(800); n = await ytNow(); }
+    if (n && typeof n.position === 'number' && n.position > 4){ try { await abYt('previous'); } catch (e) {} await abSleep(900); n = await ytNow(); }  // restart the song
+    dbg('ab clip check 1: id=' + (n && n.videoId === ld.videoId) + ' playing=' + (n && n.playing) + ' pos=' + (n && n.position));
+    return !!(n && n.videoId === ld.videoId && n.playing);
   }
-  const r = await abAm('load', { query: ld.amQuery, play: true });
+  const r = await abAm('load', { query: ld.amQuery, play: true, restart: true, title: abCleanTitle(ld.title) });
   const got = normalize((r.picked || '') + ' ' + (r.nowPlaying || ''));
-  return ld.want.filter(w => got.includes(w)).length / Math.max(1, ld.want.length) >= 0.6;
+  const same = ld.want.filter(w => got.includes(w)).length / Math.max(1, ld.want.length) >= 0.6;
+  let st = null; try { st = await abAm('status'); } catch (e) {}
+  if (st && !st.playing){ try { await abAm('play'); } catch (e) {} await abSleep(500); try { st = await abAm('status'); } catch (e) {} }
+  dbg('ab clip check 2: same=' + same + ' playing=' + (st && st.playing) + ' value=' + (st && st.value));
+  return same && !!(st && st.playing);
 }
 async function abPlay(svc, ld){
   await abPause(svc === 'yt' ? 'am' : 'yt');           // never two at once
@@ -3851,13 +3857,17 @@ async function runMusicTest(){
       if (abTest.stop) break;
       n++;
       const order = Math.random() < 0.5 ? ['yt', 'am'] : ['am', 'yt'];
-      let ans = null;
+      let ans = null, tries = 0;
       for (;;){
         await abSay('Song ' + n + '. Here is A.'); if (abTest.stop) break;
         const okA = await abPlay(order[0], ld); if (abTest.stop) break;
         await abSay('Now B.'); if (abTest.stop) break;
         const okB = await abPlay(order[1], ld); if (abTest.stop) break;
-        if (!okA || !okB){ ans = 'bad'; dbg('music test: a clip could not be lined up, song skipped'); await abSay("One of those didn't start in the right spot, so that song doesn't count. Next one."); break; }
+        if (!okA || !okB){                       // a clip didn't really play: replay the whole pair (never say which)
+          tries++; dbg('music test: pair replayed (' + tries + ')');
+          if (tries < 3){ await abSay("That pair didn't play right. Playing both again from the top."); continue; }
+          ans = 'bad'; await abSay("That song wouldn't play properly, so it doesn't count. Next one."); break;
+        }
         await abSay('A or B?'); if (abTest.stop) break;
         P('abMsg').textContent = 'Which sounded better? Say A, B, same, or again.';
         ans = await abAsk();
