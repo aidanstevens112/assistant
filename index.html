@@ -3807,37 +3807,20 @@ async function abLoad(item){
     const amDur = [st.max, st.max / 1000].find(x => Math.abs(x - dur) <= 6);
     if (!amDur) throw new Error('the two versions are different lengths');
   }
-  const start = Math.max(3, Math.min(dur - AB_CLIP_MS / 1000 - 3, Math.round(dur * item.frac)));
-  return { dur, start, frac: start / dur, title: f.title, artist: f.artist || '' };
+  return { dur, videoId: f.videoId, amQuery: title + ' ' + (f.artist || ''), want, title: f.title, artist: f.artist || '' };
 }
-// start one version at the clip's start point. Only gives up if it can SEE the song is in the wrong spot.
+// start one version from the very beginning of the song: YouTube Music re-opens the song, Apple Music
+// re-picks it from its search results (both start at 0:00). No seeking at all.
 async function abStartAt(svc, ld){
   if (svc === 'yt'){
-    try { await abYt('seek', { seconds: ld.start }); } catch (e) {}
-    await abYt('play');
-    await abSleep(900);
-    const off = n => (n && typeof n.position === 'number' && n.position > 0.5) ? Math.abs(n.position - (ld.start + 0.9)) : 0;
-    let n = await ytNow(), d = off(n);
-    dbg('ab align: one side pos=' + (n && n.position) + ' want=' + ld.start);
-    if (d > 3){ try { await abYt('seek', { seconds: ld.start }); } catch (e) {} await abSleep(900); n = await ytNow(); d = off(n); if (d > 4) return false; }
+    await helper('/yt-play-track', { videoId: ld.videoId }, 20000);
+    try { await abYt('seek', { seconds: 0 }); await abYt('play'); } catch (e) {}   // in case the app kept its old spot
+    for (let i = 0; i < 10; i++){ await abSleep(300); const n = await ytNow(); if (n && n.videoId === ld.videoId && n.playing) break; }
     return true;
   }
-  try { await abAm('seek', { frac: ld.frac }); } catch (e) {}
-  try { await abAm('seekclick', { frac: ld.frac }); } catch (e) {}       // a real click on the position bar too
-  await abAm('play');
-  await abSleep(1000);
-  const off = st => (st && st.max > 0 && st.frac >= 0) ? Math.abs(st.frac - (ld.frac + 1 / ld.dur)) * ld.dur : 0;
-  let st = null; try { st = await abAm('status'); } catch (e) {}
-  let d = off(st);
-  dbg('ab align: other side max=' + (st && st.max) + ' value=' + (st && st.value) + ' off=' + d.toFixed(1));
-  if (d > 4){
-    try { await abAm('seekclick', { frac: ld.frac }); } catch (e) {}
-    await abSleep(900);
-    try { st = await abAm('status'); } catch (e) {}
-    d = off(st);
-    if (d > 5) return false;
-  }
-  return true;
+  const r = await abAm('load', { query: ld.amQuery, play: true });
+  const got = normalize((r.picked || '') + ' ' + (r.nowPlaying || ''));
+  return ld.want.filter(w => got.includes(w)).length / Math.max(1, ld.want.length) >= 0.6;
 }
 async function abPlay(svc, ld){
   await abPause(svc === 'yt' ? 'am' : 'yt');           // never two at once
@@ -3856,7 +3839,7 @@ async function runMusicTest(){
   Object.assign(abTest, { active: true, stop: false, wait: null, results: [] });
   try {
     const pool = abShuffle(AB_SET.slice()).concat(abShuffle(AB_SPARE.slice()));
-    await abSay('Blind music test. Ten songs, in random order. Each one plays twice from the same spot, A and B: one is YouTube Music, one is Apple Music. After each pair, say A, B, same, or again.');
+    await abSay('Blind music test. Ten songs, in random order. Each one plays twice from the very beginning, A and B: one is YouTube Music, one is Apple Music. After each pair, say A, B, same, or again.');
     try { await abYt('volume', { level: 100 }); } catch (e) {}
     let n = 0;
     while (n < AB_SONGS && pool.length && !abTest.stop){
