@@ -186,6 +186,12 @@
   #npTitle{font-size:clamp(22px,2.6vw,40px);font-weight:300;letter-spacing:.06em;margin:8px 0 6px;color:#f2f6f9;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #npArtist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* long titles scroll across, pause, and scroll back */
+  #npTitle.scroll,#npArtist.scroll{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 28px),transparent)}
+  #npTitle .mq,#npArtist .mq{display:inline-block;will-change:transform}
+  #npTitle.scroll .mq,#npArtist.scroll .mq{animation:mq var(--mqDur,10s) ease-in-out infinite alternate}
+  @keyframes mq{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mqShift,0))}}
+  .rowItem.playing{border-color:var(--cyan)!important;box-shadow:0 0 14px rgba(56,189,248,.25)}
   .prog{display:flex;align-items:center;gap:12px;margin-top:20px;font-size:12px;color:var(--dim);letter-spacing:.08em}
   #npBar{flex:1;height:3px;background:rgba(160,175,190,.18);cursor:pointer;position:relative}
   #npBar:hover{height:5px}
@@ -224,28 +230,28 @@
 
   /* ---------- 4. FRESH LOOK (v60): vibrant colors, glass panels, status dock, batteries ---------- */
   :root{
-    --bg:#060814; --panel:rgba(13,17,32,.92); --line:rgba(110,185,255,.18); --silver:#d8e0ec; --dim:#8590ad;
-    --cyan:#00e5ff; --violet:#2979ff; --pink:#00e5ff; --amber:#f5b041; --ok:#34d399; --bad:#ff5a6e;
-    --grad:linear-gradient(115deg,#00e5ff 0%,#2b9bff 45%,#2979ff 75%,#1a4dff 100%);
+    --bg:#030409; --panel:rgba(13,17,32,.92); --line:rgba(147,197,253,.18); --silver:#d8e0ec; --dim:#8590ad;
+    --cyan:#38bdf8; --violet:#2563eb; --pink:#3b82f6; --amber:#f5b041; --ok:#34d399; --bad:#ff5a6e;
+    --grad:linear-gradient(115deg,#7dd3fc 0%,#3b82f6 50%,#1d4ed8 100%);
     --glass:rgba(12,16,32,.58);
   }
   /* slow-moving colored light behind everything (cheap: gradients + transforms only) */
   #aurora{position:fixed;inset:-20%;z-index:0;pointer-events:none;overflow:hidden}
   #aurora i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;opacity:.8;will-change:transform}
-  #aurora i:nth-child(1){left:-5%;top:5%;background:radial-gradient(circle,rgba(0,229,255,.32),transparent 62%);animation:drift1 26s ease-in-out infinite alternate}
-  #aurora i:nth-child(2){right:-10%;top:-10%;background:radial-gradient(circle,rgba(41,121,255,.34),transparent 62%);animation:drift2 32s ease-in-out infinite alternate}
-  #aurora i:nth-child(3){left:30%;bottom:-25%;background:radial-gradient(circle,rgba(0,229,255,.24),transparent 62%);animation:drift3 38s ease-in-out infinite alternate}
+  #aurora i:nth-child(1){left:-5%;top:5%;background:radial-gradient(circle,rgba(56,189,248,.16),transparent 62%);animation:drift1 26s ease-in-out infinite alternate}
+  #aurora i:nth-child(2){right:-10%;top:-10%;background:radial-gradient(circle,rgba(37,99,235,.18),transparent 62%);animation:drift2 32s ease-in-out infinite alternate}
+  #aurora i:nth-child(3){left:30%;bottom:-25%;background:radial-gradient(circle,rgba(63,123,255,.10),transparent 62%);animation:drift3 38s ease-in-out infinite alternate}
   @keyframes drift1{to{transform:translate(18vw,12vh) scale(1.15)}}
   @keyframes drift2{to{transform:translate(-16vw,18vh) scale(.9)}}
   @keyframes drift3{to{transform:translate(-12vw,-16vh) scale(1.2)}}
   #bg,#shade{z-index:0}
   #shade{background:radial-gradient(ellipse at 60% 45%,rgba(6,8,20,.05),rgba(6,8,20,.8) 75%)}
   main{z-index:1}
-  .c{border-color:rgba(41,121,255,.45)}
-  .tl,.br{border-color:rgba(0,229,255,.55)}
+  .c{border-color:rgba(37,99,235,.45)}
+  .tl,.br{border-color:rgba(56,189,248,.55)}
 
-  #nameText{background:linear-gradient(100deg,#ffffff 0%,#c8f6ff 28%,#00e5ff 60%,#2979ff 100%);
-    -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 18px rgba(0,229,255,.35)) drop-shadow(0 0 40px rgba(41,121,255,.25))}
+  #nameText{background:linear-gradient(100deg,#ffffff 0%,#dbeafe 26%,#60a5fa 58%,#2563eb 100%);
+    -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 14px rgba(56,189,248,.35)) drop-shadow(0 0 36px rgba(79,125,255,.22))}
   .rule{height:2px;background:var(--grad);opacity:.7;border-radius:2px;width:70%}
   #clock{font-size:clamp(20px,2.2vw,30px);color:#fff}
   #status b{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
@@ -260,22 +266,22 @@
   #confirm button{border-radius:999px}
   #confirm button.yes{background:var(--grad);border:0;color:#fff}
   #modeBtn{border-radius:999px;padding:9px 18px}
-  #modeBtn.live{border-color:var(--pink);box-shadow:0 0 22px rgba(0,229,255,.4)}
+  #modeBtn.live{border-color:var(--pink);box-shadow:0 0 22px rgba(63,123,255,.4)}
   #modeBtn.live i{background:var(--pink);box-shadow:0 0 10px var(--pink)}
   .hudIcon{border-radius:12px}
-  .hudIcon:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(41,121,255,.7))}
-  #playerBtn.on{color:var(--cyan);filter:drop-shadow(0 0 8px rgba(0,229,255,.7))}
+  .hudIcon:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(37,99,235,.7))}
+  #playerBtn.on{color:var(--cyan);filter:drop-shadow(0 0 8px rgba(56,189,248,.7))}
 
   /* settings */
   .panel{border-radius:20px;width:min(640px,92vw);background:var(--panel)}
   .panel h2{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600;letter-spacing:.3em}
-  .panel input[type=text],.panel input[type=password],.panel textarea,.panel select{background:rgba(6,8,20,.7);border-radius:10px;border-color:rgba(110,185,255,.22)}
-  .panel input:focus,.panel select:focus,.panel textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(41,121,255,.18)}
+  .panel input[type=text],.panel input[type=password],.panel textarea,.panel select{background:rgba(6,8,20,.7);border-radius:10px;border-color:rgba(147,197,253,.22)}
+  .panel input:focus,.panel select:focus,.panel textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
   .panel button{border-radius:999px}
   .panel button.primary{background:var(--grad);border:0;color:#fff}
-  #setTabs{gap:6px;border-bottom-color:rgba(110,185,255,.14)}
-  #setTabs button{border-radius:999px;padding:7px 12px;border:1px solid rgba(110,185,255,.14)}
-  #setTabs button.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 18px rgba(41,121,255,.35)}
+  #setTabs{gap:6px;border-bottom-color:rgba(147,197,253,.14)}
+  #setTabs button{border-radius:999px;padding:7px 12px;border:1px solid rgba(147,197,253,.14)}
+  #setTabs button.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 18px rgba(37,99,235,.35)}
   #setFoot{background:#0c1020;border-radius:0 0 20px 20px}
   input[type=range]{accent-color:var(--violet)}
   input[type=checkbox]{accent-color:var(--violet);width:16px;height:16px}
@@ -286,24 +292,24 @@
   .pHead b{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
   .np{gap:32px;padding:26px 28px 20px}
   .art{width:clamp(210px,24vw,400px);border-radius:18px;border:0;
-    box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(41,121,255,.22)}
+    box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 60px rgba(37,99,235,.22)}
   #npTitle{font-weight:500;font-size:clamp(22px,2.4vw,38px);color:#fff}
-  #npFill{background:var(--grad);box-shadow:0 0 12px rgba(41,121,255,.6);border-radius:3px}
+  #npFill{background:var(--grad);box-shadow:0 0 12px rgba(37,99,235,.6);border-radius:3px}
   #npBar{border-radius:3px}
-  .ctrls button{border-radius:999px;border-color:rgba(110,185,255,.25);width:44px;height:44px;padding:0;
+  .ctrls button{border-radius:999px;border-color:rgba(147,197,253,.25);width:44px;height:44px;padding:0;
     display:inline-flex;align-items:center;justify-content:center;line-height:0}
   .ctrls button svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   #npPlay{width:58px;height:58px}
   #npPlay svg{width:22px;height:22px}
   .ctrls button:hover{border-color:var(--cyan)}
-  #npPlay{background:var(--grad);border:0;box-shadow:0 6px 22px rgba(41,121,255,.4)}
+  #npPlay{background:var(--grad);border:0;box-shadow:0 6px 22px rgba(37,99,235,.4)}
   .pTabs button.on{border-bottom-color:transparent;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
     box-shadow:inset 0 -2px 0 var(--violet)}
   #lyr{font-size:clamp(14px,1.15vw,18px);line-height:1.6;padding:14vh 0}
   #lyr.plain{font-size:clamp(13px,1vw,16px)}
-  .ln.on{color:#fff;text-shadow:0 0 14px rgba(41,121,255,.6)}
+  .ln.on{color:#fff;text-shadow:0 0 14px rgba(37,99,235,.6)}
   .rowItem{border-radius:12px}
-  .rowItem:hover{background:rgba(41,121,255,.10);border-color:rgba(41,121,255,.3)}
+  .rowItem:hover{background:rgba(37,99,235,.10);border-color:rgba(37,99,235,.3)}
   .rowItem .k{color:var(--cyan)}
   #srchIn{border-radius:12px}
 
@@ -313,12 +319,15 @@
   #sysDock .chip{border:1px solid var(--line);background:rgba(10,14,26,.6)}
   .chip{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:11px;letter-spacing:.12em;
     text-transform:uppercase;color:var(--dim);cursor:pointer;background:transparent;border:1px solid transparent;font-family:inherit;transition:all .2s}
-  .chip:hover{color:#fff;border-color:rgba(110,185,255,.3);background:rgba(110,185,255,.08)}
+  .chip:hover{color:#fff;border-color:rgba(147,197,253,.3);background:rgba(147,197,253,.08)}
   .chip i{width:8px;height:8px;border-radius:50%;background:#56607a}
   .chip.on{color:#e7edf6}
-  .chip.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
-  .chip.off i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
-  .chip.busy i{background:var(--amber);animation:blink .6s infinite}
+  .chip.on i{background:#7dd3fc;box-shadow:0 0 8px #7dd3fc,0 0 2px #fff}   /* on = light blue */
+  .chip.off{color:var(--dim)}
+  .chip.off i{background:#3a4257;box-shadow:none}                            /* off = dark grey */
+  .chip.busy i{background:#7dd3fc;animation:blink .6s infinite}              /* working on it = blinking blue */
+  #chip-spend.busy i{background:var(--amber);box-shadow:0 0 8px var(--amber)} /* spending: on pace to pass the budget */
+  #chip-spend.off i{background:var(--bad);box-shadow:0 0 8px var(--bad)}      /* spending: over budget */
   .chip svg{width:14px;height:14px}
   body.paneled #dock{left:auto;right:22px}
 
@@ -330,7 +339,7 @@
   .bat svg{width:36px;height:36px;display:block}
   .bat .p{font-size:11.5px;color:#fff;font-weight:500}
   .bat .n{font-size:9px;color:var(--dim);letter-spacing:.04em;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #wakeBtn{border:0;border-radius:999px;background:var(--grad);box-shadow:0 10px 40px rgba(41,121,255,.45)}
+  #wakeBtn{border:0;border-radius:999px;background:var(--grad);box-shadow:0 10px 40px rgba(37,99,235,.45)}
   #wake{background:rgba(6,8,20,.35);backdrop-filter:blur(3px)}
 
   /* guide (Settings) */
@@ -339,9 +348,9 @@
   #guideBody h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin:18px 0 6px}
   #guideBody ul{margin:4px 0;padding-left:18px}
   #guideBody li{margin:3px 0}
-  #guideBody code{background:rgba(110,185,255,.12);padding:1px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+  #guideBody code{background:rgba(147,197,253,.12);padding:1px 6px;border-radius:6px;font-size:12px;word-break:break-all}
   #guideBody table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}
-  #guideBody td,#guideBody th{border-bottom:1px solid rgba(110,185,255,.14);padding:6px 6px;text-align:left}
+  #guideBody td,#guideBody th{border-bottom:1px solid rgba(147,197,253,.14);padding:6px 6px;text-align:left}
   #guideBody th{color:var(--dim);font-weight:500}
   /* ---- PHONE MODE (iPhone / Android): a chat with Atlas. Type by default, mic when you want ---- */
   #phoneUI{display:none}
@@ -365,7 +374,7 @@
   #phVoice.on{border-color:var(--cyan);color:#fff}
   #phLog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0 10px;-webkit-overflow-scrolling:touch}
   .phMsg{max-width:86%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.38;white-space:pre-wrap;overflow-wrap:anywhere}
-  .phMsg.me{align-self:flex-end;background:rgba(41,121,255,.32);border:1px solid rgba(110,185,255,.4);color:#fff}
+  .phMsg.me{align-self:flex-end;background:rgba(37,99,235,.3);border:1px solid rgba(147,197,253,.4);color:#fff}
   .phMsg.atlas{align-self:flex-start;background:rgba(12,16,30,.78);border:1px solid var(--line);color:#e7edf6}
   #phForm{display:flex;gap:8px;align-items:center}
   #phIn{flex:1;min-width:0;font-size:16px;padding:11px 15px;border-radius:999px;background:rgba(10,14,26,.88);color:#fff;border:1px solid var(--line);outline:none}
@@ -467,7 +476,7 @@
       </nav>
       <div id="setBody">
       <section class="sect" data-tab="general">
-      <div class="sectHint">Atlas systems: green = on, red = off. Click one to turn it on/off or open it.</div>
+      <div class="sectHint">Atlas systems: light blue = on, grey = off. Click one to turn it on/off or open it.</div>
       <div id="sysDock"></div>
       <div class="sectHint" style="margin-top:16px">Names and the greeting Atlas says when it opens.</div>
       <label for="sName">Assistant name</label>
@@ -1045,11 +1054,11 @@ let lastDraw = 0;
 // The ring. Smooth version: moves by real time (not per frame), draws every screen refresh (max ~60 a second),
 // and makes its glow with a wide faint line under a thin bright one (much cheaper than canvas blur).
 // Colors: Atlas's original black / blue / white, in neon (JARVIS style).
-const NEON = {
-  rings: [[235,252,255], [0,229,255], [56,189,255], [41,121,255], [26,77,255]],   // white -> cyan -> electric blue -> deep blue
-  arcs: ['rgba(0,229,255,.55)', 'rgba(41,121,255,.55)', 'rgba(235,252,255,.35)'],
-  dot: '#00e5ff', dotRing: 'rgba(225,250,255,.95)', trail: '0,229,255',
-  glowIn: '41,121,255', glowOut: '0,229,255', particles: 'rgba(160,235,255,.6)', guide: 'rgba(120,190,255,.16)'
+const NEON = {   // Spurs-style blues: white, light blue, sky, royal, deep navy-electric
+  rings: [[240,248,255], [125,211,252], [56,189,248], [37,99,235], [30,64,175]],
+  arcs: ['rgba(220,235,255,.5)', 'rgba(37,99,235,.65)', 'rgba(125,211,252,.6)'],
+  dot: '#7dd3fc', dotRing: 'rgba(235,245,255,.95)', trail: '125,211,252',
+  glowIn: '30,64,175', glowOut: '56,189,248', particles: 'rgba(191,219,254,.55)', guide: 'rgba(147,197,253,.15)'
 };
 function draw(ts){
   requestAnimationFrame(draw);
@@ -1092,7 +1101,7 @@ function draw(ts){
   }
   const ox = cx + Math.cos(orbit) * oR, oy = cy + Math.sin(orbit) * oR;
   const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, 16);
-  og.addColorStop(0, 'rgba(0,229,255,.55)'); og.addColorStop(1, 'rgba(0,229,255,0)');
+  og.addColorStop(0, 'rgba(125,211,252,.55)'); og.addColorStop(1, 'rgba(125,211,252,0)');
   ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ox, oy, 16, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = NEON.dotRing; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI * 2); ctx.stroke();
@@ -2959,8 +2968,8 @@ function renderNowPlaying(islandDown){
     return;
   }
   const has = !!(np.title);
-  P('npTitle').textContent = has ? np.title : 'Nothing playing';
-  P('npArtist').textContent = has ? (np.artist || '') : 'Pick a playlist or search below';
+  setScrollText(P('npTitle'), has ? np.title : 'Nothing playing');
+  setScrollText(P('npArtist'), has ? (np.artist || '') : 'Pick a playlist or search below');
   P('npState').textContent = !has ? 'Standing by' : (np.playing ? 'Now playing' : 'Paused');
   P('npPlay').innerHTML = np.playing ? ICON_PAUSE : ICON_PLAY;
   if (!npDragVol && typeof np.volume === 'number') P('npVol').value = np.volume;
@@ -3121,16 +3130,52 @@ function highlightLyric(pos){
 
 /* ---- playlists + search (through the Atlas helper) ---- */
 const esc = t => String(t || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+// Long song titles: show the whole thing by scrolling it across (pause, scroll, pause, scroll back).
+function setScrollText(el, text, force){
+  text = String(text || '');
+  if (!force && el.dataset.txt === text) return;
+  el.dataset.txt = text;
+  el.classList.remove('scroll');
+  el.innerHTML = '<span class="mq"></span>';
+  el.firstChild.textContent = text;
+  requestAnimationFrame(() => {
+    const over = el.firstChild.scrollWidth - el.clientWidth;
+    if (el.clientWidth > 0 && over > 4){
+      el.style.setProperty('--mqShift', -(over + 32) + 'px');
+      el.style.setProperty('--mqDur', Math.max(6, (over + 32) / 30) + 's');
+      el.classList.add('scroll');
+    }
+  });
+}
+try { new ResizeObserver(() => { for (const id of ['npTitle', 'npArtist']){ const el = P(id); if (el && el.dataset.txt != null) setScrollText(el, el.dataset.txt, true); } }).observe(P('npTitle')); } catch (e) {}
+
+/* ---- Playlists tab: click a playlist to play it (Liked Music is left out).
+   For one specific song, use the Search tab or just ask Atlas ("play Mëssy by Yeat"). ---- */
 let listsLoadedAt = 0;
-async function loadPlaylists(){
-  if (Date.now() - listsLoadedAt < 60000) return; // refresh at most once a minute
+async function loadPlaylists(force){
+  if (!force && Date.now() - listsLoadedAt < 60000) return;   // refresh at most once a minute
   const box = P('tLists');
+  let d = null;
+  try { d = await helper('/yt-lib-browse', {}, 20000); } catch (e) {}
+  if (!d){ box.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
+  if (!d.ready || !d.playlists.length) return loadSidebarPlaylists(box);   // no saved list yet: read the app's sidebar
+  listsLoadedAt = Date.now();
+  box.innerHTML = d.playlists.map(p => `<div class="rowItem" data-pid="${esc(p.playlistId)}"><span class="k">PLAYLIST</span><span class="t">${esc(p.title)}</span></div>`).join('');
+  box.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
+    box.querySelectorAll('.rowItem.playing').forEach(x => x.classList.remove('playing'));
+    el.classList.add('playing');
+    try { await helper('/yt-play-playlist', { playlistId: el.dataset.pid }, 30000); } catch (e) { flashMsg(box, e.message); }
+    setTimeout(pollNowPlaying, 1200); showTab('tLyrics');
+  });
+}
+// Fallback when there's no library catalog yet: the playlists in YouTube Music's sidebar (plays the whole list).
+async function loadSidebarPlaylists(box){
   try {
     const d = await helper('/yt-playlists', {}, 30000);
     if (!d) { box.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
     listsLoadedAt = Date.now();
     if (!d.playlists.length){ box.innerHTML = '<div class="pMsg">No playlists found in YouTube Music\'s sidebar.</div>'; return; }
-    box.innerHTML = d.playlists.map(p => `<div class="rowItem" data-i="${p.i}"><span class="k">PLAYLIST</span><span class="t">${esc(p.title)}</span></div>`).join('');
+    box.innerHTML = d.playlists.filter(p => !/^liked music$/i.test(String(p.title).trim())).map(p => `<div class="rowItem" data-i="${p.i}"><span class="k">PLAYLIST</span><span class="t">${esc(p.title)}</span></div>`).join('');
     box.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
       el.style.borderColor = 'var(--accent)';
       try { await helper('/yt-play-playlist', { i: Number(el.dataset.i) }, 30000); } catch (e) { flashMsg(box, e.message); }
@@ -3984,10 +4029,16 @@ const BAT_ICON = {
   keyboard: '<rect x="14" y="20" width="26" height="15" rx="3"/><path d="M18 25h2M23 25h2M28 25h2M33 25h2M20 30h14"/>',
   other: '<rect x="16" y="21" width="20" height="12" rx="2"/><path d="M38 25v4"/>'
 };
-function batColor(p, ch){ return ch ? '#34d399' : p < 0 ? '#56607a' : p <= 20 ? '#ff5a6e' : p <= 40 ? '#f5b041' : '#34d399'; }
+// Battery rings: bright blue when full, sliding to dark blue as it runs down; charging = glowing cyan.
+function batColor(p, ch){
+  if (ch) return '#38bdf8';
+  if (p < 0) return '#56607a';
+  const k = Math.max(0, Math.min(1, p / 100)), mix = (a, b) => Math.round(a + (b - a) * k);
+  return `rgb(${mix(28, 96)},${mix(52, 200)},${mix(150, 255)})`;   // 0% rgb(28,52,150) dark blue -> 100% rgb(96,200,255) bright blue
+}
 function batRing(b){
   const p = Math.max(0, Math.min(100, b.percent)), r = 23, c = 2 * Math.PI * r, col = batColor(b.percent, b.charging);
-  const icon = b.charging ? '<path d="M28 15l-7 13h6l-2 11 8-14h-6l1-10z" fill="#34d399" stroke="none"/>' : (BAT_ICON[b.kind] || BAT_ICON.other);
+  const icon = b.charging ? '<path d="M28 15l-7 13h6l-2 11 8-14h-6l1-10z" fill="#38bdf8" stroke="none"/>' : (BAT_ICON[b.kind] || BAT_ICON.other);
   return `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.12)" stroke-width="4"/>` +
     `<circle cx="27" cy="27" r="${r}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 27 27)" style="filter:drop-shadow(0 0 4px ${col})"/>` +
     `<g fill="none" stroke="#e8eef6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</g></svg>`;
