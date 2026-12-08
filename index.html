@@ -382,6 +382,24 @@
     display:flex;align-items:center;justify-content:center;padding:0}
   #phForm button svg{width:20px;height:20px}
   #phMic.on{background:#e5484d;border-color:#e5484d;color:#fff}
+  /* helper-down button + blind music test */
+  #helperDown{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:none;padding:9px 18px;border-radius:999px;
+    border:1px solid #38bdf8;background:rgba(8,14,30,.92);color:#e0f2fe;font-size:13px;font-weight:600;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 18px rgba(56,189,248,.35)}
+  #helperDown.show{display:block}
+  #abTest{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(2,4,12,.96)}
+  #abTest.show{display:flex}
+  #abTest .abBox{width:min(720px,92vw);text-align:center;color:#e0f2fe}
+  #abTest .abTag{letter-spacing:.35em;font-size:13px;color:#7dd3fc;margin-bottom:18px}
+  #abSong{font-size:34px;font-weight:600;margin-bottom:14px}
+  #abMsg{font-size:18px;color:#bae6fd;min-height:48px}
+  #abBtns{display:none;gap:12px;justify-content:center;margin:18px 0}
+  #abBtns.show{display:flex}
+  #abBtns button,#abTest .abClose{padding:12px 22px;border-radius:12px;border:1px solid #38bdf8;background:#0b1a33;color:#e0f2fe;font-size:18px;cursor:pointer}
+  #abBtns button:hover{background:#12305c}
+  #abTest .abClose{margin-top:22px;font-size:13px;padding:8px 16px;opacity:.75}
+  #abResults table{margin:18px auto 0;border-collapse:collapse;font-size:14px;text-align:left}
+  #abResults td,#abResults th{padding:6px 12px;border-bottom:1px solid #1e3a5f}
+  #abResults small{color:#7dd3fc}
 </style>
 </head>
 <body>
@@ -460,6 +478,20 @@
   <div id="dock" aria-label="Atlas status"></div>
 
   <div id="wake"><button id="wakeBtn">WAKE</button></div>
+  <button id="helperDown" onclick="launchHelper(true)" title="The Atlas helper on this PC isn't answering. Click to start it.">Helper is off · Start it</button>
+  <div id="abTest" role="dialog">
+    <div class="abBox">
+      <div class="abTag">BLIND MUSIC TEST</div>
+      <div id="abSong">Getting ready…</div>
+      <div id="abMsg"></div>
+      <div id="abBtns">
+        <button onclick="abAnswer('A')">A</button><button onclick="abAnswer('B')">B</button>
+        <button onclick="abAnswer('same')">Same</button><button onclick="abAnswer('again')">Again</button>
+      </div>
+      <div id="abResults"></div>
+      <button class="abClose" onclick="if (abTest.active) abEnd(); else P('abTest').classList.remove('show')">Stop / close (Esc)</button>
+    </div>
+  </div>
 
   <div id="settings">
     <div class="panel">
@@ -658,7 +690,7 @@ const DEFAULTS = {
   gVoice: "Iapetus",     // which Gemini voice Atlas uses (always British, see VOICE_STYLE)
   listen: false,
   wakeWord: "",
-  followUp: 8,
+  followUp: 12,
   duck: true,            // turn the music down while Atlas talks (needs the helper)
   duckPct: 8,            // music volume (percent of normal) while Atlas talks
   homeCity: "College Station, TX",
@@ -714,6 +746,7 @@ const IS_PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const PHONE_OFFLINE = "I can't reach your PC right now. Check that Tailscale is on (VPN icon at the top of your screen) and that your PC is awake with Atlas running.";
 if (!S.personaSwitch){ S.personaSwitch = 1; S.humor = 50; S.blunt = 50; saveSettings(); }
 if (!S.iapetus2Switch){ S.iapetus2Switch = 1; S.gVoice = 'Iapetus'; saveSettings(); } // Dec 2026: Iapetus (British) is the default voice // Dec 2026: British Charon + personality sliders at 50/50
+if (!S.listen2Switch){ S.listen2Switch = 1; if (Number(S.followUp) === 8) S.followUp = 12; saveSettings(); } // Dec 2026: longer follow-up window
 if (!S.geminiSwitch){ // one-time move to Gemini for the brain and the voice (Dec 2026)
   S.geminiSwitch = 1; S.brain = 'gemini-auto'; S.voiceEngine = 'gemini'; S.gVoice = S.gVoice || 'Iapetus'; saveSettings();
 }
@@ -1165,7 +1198,7 @@ function openSettings(){
   $('sBgB').value = S.bgBright; $('bgBVal').textContent = Math.round(S.bgBright*100) + '%';
   $('sYtChrome').checked = !!S.ytChromeFallback;
   $('sListen').checked = !!S.listen; $('sWake').value = S.wakeWord || ''; $('sClaudeKey').value = S.claudeKey || ''; $('sModel').value = S.brain || 'gemini-auto';
-  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 8); $('sBarge').value = S.bargeIn || 'name';
+  $('sVoiceEngine').value = S.voiceEngine || 'gemini'; $('sGVoice').value = S.gVoice || 'Iapetus'; $('sFollow').value = String(S.followUp ?? 12); $('sBarge').value = S.bargeIn || 'name';
   $('sBudget').value = S.budget || 10; $('sCity').value = S.homeCity || ''; $('sGClient').value = S.gClientId || ''; updateGState();
   $('sHumor').value = S.humor; $('sBlunt').value = S.blunt; $('sCuss').value = S.cuss ?? 0; $('sFilters').checked = S.filters !== false; showDials();
   $('sRate').value = S.rate; $('rateVal').textContent = Number(S.rate).toFixed(2) + 'x';
@@ -1938,11 +1971,34 @@ async function helper(path, body, ms){
   try {
     // sent as plain text on purpose: it skips the browser's extra "permission check" request
     r = await fetch(HELPER + path, { method: 'POST', body: JSON.stringify(body || {}), signal: ac.signal });
-  } catch (e) { return null; } // helper not running (or not answering)
+  } catch (e) { if (!e || e.name !== 'AbortError') helperDown(); return null; } // helper not running (or busy past the time limit)
   finally { clearTimeout(tm); }
+  helperUp();
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.ok) throw new Error(d.error || ('helper error ' + r.status));
   return d;
+}
+/* If the helper is closed, Atlas starts it: the "atlas-helper:" link runs atlas-start-helper.vbs on this PC
+   (set up once by "RUN ME - Atlas helper auto-start.cmd"). A watchdog also checks every minute. */
+let helperKickAt = 0, helperIsDown = false;
+function launchHelper(byClick){
+  if (IS_PHONE) return;
+  try {
+    if (byClick){ location.href = 'atlas-helper://start'; return; }
+    const f = document.createElement('iframe'); f.style.display = 'none'; f.src = 'atlas-helper://start';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 5000);
+  } catch (e) {}
+}
+function helperDown(){
+  if (IS_PHONE) return;
+  helperIsDown = true;
+  const b = document.getElementById('helperDown'); if (b) b.classList.add('show');
+  if (Date.now() - helperKickAt > 60000){ helperKickAt = Date.now(); launchHelper(false); }
+}
+function helperUp(){
+  if (!helperIsDown) return;
+  helperIsDown = false;
+  const b = document.getElementById('helperDown'); if (b) b.classList.remove('show');
 }
 async function openApp({ name }){
   try {
@@ -2659,15 +2715,23 @@ async function gAttempt(model, system){
   return { reply: 'That took too many steps.', failed: true, log };
 }
 
+function isTinyCommand(t){
+  const x = String(t).toLowerCase().trim();
+  if (x.split(/\s+/).length > 7 || looksComplex(x)) return false;
+  return !/\b(why|how|explain|should|would|could|what if|difference|help|write|draft|plan|compare|calculate|solve|tax|journal|entry|debit|credit|audit|account|code|fix|email|text|message|schedule|test|exam|class)\b/.test(x);
+}
+function budgetTight(){ const b = Number(S.budget) || 10; return !!(usage && usage.ok && usage.projected > b * 0.85); }
 async function askGemini(userText){
   gHistory.push({ role: 'user', parts: [{ text: userText }, { text: '[Context for this message, not said by him]' + nowNote() }] });
   // keep it short, and always start on a plain message from him
   const isUserText = c => c.role === 'user' && c.parts && c.parts.some(p => typeof p.text === 'string');
-  while (gHistory.length > 16 || (gHistory.length && !isUserText(gHistory[0]))) gHistory.shift();
+  while (gHistory.length > 28 || (gHistory.length && !isUserText(gHistory[0]))) gHistory.shift();   // remembers more of the conversation
   const startLen = gHistory.length;
   const mem = await memoryBlock(); const system = personality(false) + mem;   // stays identical between messages (cache-friendly)
   const auto = !S.brain || S.brain === 'gemini-auto';
-  const model = auto ? (looksComplex(userText) ? G_FLASH : G_LITE) : S.brain;
+  // Flash (smarter) for nearly everything; the quick model only for tiny commands. If the month is on pace
+  // to pass the budget, it goes back to the cheaper split automatically.
+  const model = auto ? (budgetTight() ? (looksComplex(userText) ? G_FLASH : G_LITE) : (isTinyCommand(userText) ? G_LITE : G_FLASH)) : S.brain;
   const canUpgrade = auto && model === G_LITE;
   try {
     let res;
@@ -3232,9 +3296,11 @@ function parseNaturalShortcut(text){
   return null;
 }
 
+let turnSeq = 0;   // newest request wins: an older answer that finishes late is dropped, not read out
 async function handleRequest(text){
   text = fixSpeech(text.trim());
   if (!text) return;
+  const myTurn = ++turnSeq;
   text = fixSpokenEmails(text);
   dbg('request: ' + text);
   ytPlayedQuietly = false;
@@ -3272,6 +3338,9 @@ async function handleRequest(text){
       }
     }
   }
+  if (/\b(music|blind|audio|sound)( quality)? test\b/i.test(text) && /\b(start|run|do|begin|lets|let's|try)\b/i.test(text)){
+    runMusicTest(); return;
+  }
   if (/^(please )?(switch|go|change|turn)( on| over)?( to| into)? (the )?live( audio)?( mode)?( on)?\.?$|^(start|enter|begin) (the )?live( audio)?( mode)?\.?$|^live mode( on)?\.?$/i.test(text.trim())){
     startLive(); return;
   }
@@ -3281,6 +3350,7 @@ async function handleRequest(text){
   let reply = quickPlayer(text) || (await quickFree(text)) || (await quickWidgets(text)) || (await quickSpend(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
   catch (e) { dbg('brain error: ' + (e && e.message)); reply = IS_PHONE ? PHONE_OFFLINE : "I can't reach my brain right now. Check your internet."; }
+  if (myTurn !== turnSeq){ dbg('dropped an older answer (a newer request came in): ' + text); logRequest(reply); return; }
   setStatus(listenLabel());
   logRequest(reply);
   // after the reply, keep listening for a follow-up. Not after starting music, though:
@@ -3406,8 +3476,45 @@ window.addEventListener('unhandledrejection', e => dbg('PROMISE ERROR: ' + ((e.r
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recOn = false, paused = false, awaitingCommand = false, awaitTimer = null;
 let inFollowUp = false, followUpNext = false; // the "keep listening after a reply" window
+/* He hears himself: his voice comes back through the speakers and the mic picks it up after he stops.
+   For 8 seconds after Atlas finishes talking, anything that is mostly his own words is ignored. */
+let lastSaid = '', saidEndAt = 0;
+function isEcho(tr){
+  if (!lastSaid || Date.now() - saidEndAt > 8000) return false;
+  const t = normalize(tr), w = normalize(wakeName());
+  if (w && t.startsWith(w)) return false;                  // "Atlas, ..." is always him
+  const ws = t.split(' ').filter(Boolean);
+  if (ws.length < 3) return false;                         // "yes", "no", "thanks" are his
+  const said = new Set(normalize(lastSaid).split(' ').filter(Boolean));
+  return ws.filter(x => said.has(x)).length / ws.length >= 0.6;
+}
+/* Finish your thought: pieces of one sentence arrive separately when he pauses. Collect them and only
+   answer once he has been quiet for a moment, as ONE request (no more answering every fragment). */
+const MERGE_MS = 1100;
+const utter = { parts: [], timer: null };
+function addUtter(t){
+  t = String(t || '').trim(); if (!t) return;
+  utter.parts.push(t);
+  clearTimeout(utter.timer); utter.timer = setTimeout(flushUtter, MERGE_MS);
+  setStatus('Listening…'); energy = 1;
+}
+function flushUtter(){
+  clearTimeout(utter.timer);
+  const t = utter.parts.join(' ').replace(/\s+/g, ' ').trim(); utter.parts = [];
+  if (t) handleRequest(t);
+}
+// he's still talking: keep the listening window open and hold the request a little longer
+function heardSomething(tr){
+  if (!normalize(tr)) return;
+  if (utter.parts.length){ clearTimeout(utter.timer); utter.timer = setTimeout(flushUtter, MERGE_MS); }
+  if (awaitingCommand && !isEcho(tr)){
+    clearTimeout(awaitTimer);
+    awaitTimer = setTimeout(() => { if (inFollowUp) endFollowUp(); else { awaitingCommand = false; setStatus(listenLabel()); } },
+      Math.max(8, Number(S.followUp) || 12) * 1000);
+  }
+}
 function startFollowUp(){
-  const secs = Number(S.followUp ?? 8);
+  const secs = Number(S.followUp ?? 12);
   if (!secs || !S.listen || !rec) return;
   awaitingCommand = true; inFollowUp = true;
   setStatus('Listening… (no need to say the name)'); energy = 1;
@@ -3455,7 +3562,7 @@ function onHeard(transcript){
     awaitingCommand = false; inFollowUp = false; clearTimeout(awaitTimer);
     // "Atlas, stop" said over his talking means stop talking (already done), not "stop the music"
     if (Date.now() - bargeAt < 5000 && STOP_RE.test(r) && !r.replace(STOP_RE, '').trim()){ setStatus(listenLabel()); return; }
-    if (r.length > 1) handleRequest(req);
+    if (r.length > 1) addUtter(req);
     return;
   }
   if (!w) return;
@@ -3465,7 +3572,7 @@ function onHeard(transcript){
   // use his original words after the name (keeps "@" and "." so email addresses survive)
   const m = transcript.match(new RegExp('\\b' + w.split(' ').join('\\W+') + '\\b[\\s,.!?:;-]*(.*)$', 'i'));
   const afterRaw = m ? m[1].trim() : after;
-  if (after.length > 1){ handleRequest(afterRaw || after); }
+  if (after.length > 1){ addUtter(afterRaw || after); }
   else {
     // just the name: wait a few seconds for the question
     awaitingCommand = true; setStatus('Listening…'); energy = 1;
@@ -3485,10 +3592,15 @@ function startListening(){
   rec.onresult = e => {
     for (let k = e.resultIndex; k < e.results.length; k++){
       const res = e.results[k], tr = res[0].transcript;
+      if (abTest.active){ abHeard(tr, res.isFinal); continue; }           // blind music test: only answers count
       if (paused){ if (!live.on) bargeCheck(tr, res.isFinal); continue; }   // Atlas is talking: only listen for an interruption
+      heardSomething(tr);
       if (!res.isFinal) continue;
       if (swallowFinal){ swallowFinal = false; dbg('heard (ignored after stop): ' + tr); continue; }
-      dbg('heard: ' + tr); onHeard(tr);
+      if (isEcho(tr)){ dbg('ignored (his own voice): ' + tr); continue; }
+      dbg('heard: ' + tr);
+      if (utter.parts.length && !pendingConfirm){ addUtter(tr); continue; }   // still the same request
+      onHeard(tr);
     }
   };
   rec.onstart = () => { recOn = true; dbg('mic on'); };
@@ -3595,10 +3707,150 @@ function bargeCheck(transcript, isFinal){
 function swallowNext(){ swallowFinal = true; clearTimeout(swallowTimer); swallowTimer = setTimeout(() => { swallowFinal = false; }, 4000); }
 function resumeListening(){
   paused = false;
+  if (nowSaying){ lastSaid = nowSaying; saidEndAt = Date.now(); }
   if (pendingConfirm) setTimeout(() => { beep(880, 140); setStatus('Say yes or no'); }, 350); // "your turn": answer now
   if (rec && S.listen && !recOn) setTimeout(() => { try { rec.start(); recOn = true; } catch(e){} }, 400);
   if (followUpNext){ followUpNext = false; setTimeout(startFollowUp, 450); } // he just got an answer: listen for a follow-up
 }
+
+
+/* =====================================================================
+   BLIND MUSIC TEST (temporary): YouTube Music vs Apple Music, same song, random order.
+   Say "Atlas, start the music test". 10 random songs from your Main playlist; each plays
+   20 seconds from YouTube Music and 20 seconds from Apple Music as A and B (shuffled).
+   Say A, B, same, or again (or press A / B / S / R). Esc or "stop the music test" ends it.
+   ===================================================================== */
+const abTest = { active: false, stop: false, wait: null, results: [] };
+const AB_SONGS = 10, AB_CLIP_MS = 20000;
+const abSleep = ms => new Promise(r => setTimeout(r, ms));
+function abShuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function abCleanTitle(t){ return String(t || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+(feat|ft)\.?\s.*$/i, '').trim(); }
+async function abSay(text){
+  P('abMsg').textContent = text;
+  speakBrowser(text);                                   // quick built-in voice: no waiting, costs nothing
+  const t0 = Date.now();
+  while (!speaking && Date.now() - t0 < 1500 && !abTest.stop) await abSleep(100);
+  while ((speaking || (synth && synth.speaking)) && Date.now() - t0 < 20000 && !abTest.stop) await abSleep(100);
+  await abSleep(400);
+}
+function abParse(tr){
+  const t = ' ' + normalize(tr) + ' ';
+  if (/ (stop|quit|cancel|end)( the)?( music)? test /.test(t)) return 'stop';
+  if (/ (again|replay|repeat|one more time) /.test(t)) return 'again';
+  if (/ (same|tie|cant tell|can't tell|no difference|identical|both|neither) /.test(t)) return 'same';
+  const a = / (a|ay|eh|first|1) /.test(t), b = / (b|be|bee|second|two|2) /.test(t);
+  if (a && !b) return 'A';
+  if (b && !a) return 'B';
+  return null;
+}
+function abHeard(tr, isFinal){
+  if (!isFinal) return;
+  const ans = abParse(tr);
+  dbg('music test heard: ' + tr + ' -> ' + (ans || '?'));
+  if (ans === 'stop'){ abEnd(); return; }
+  if (abTest.wait && ans) abTest.wait(ans);
+}
+function abAnswer(v){ if (v === 'stop') return abEnd(); if (abTest.wait) abTest.wait(v); }
+function abEnd(){ abTest.stop = true; if (abTest.wait) abTest.wait('stop'); }
+function abAsk(){ return new Promise(res => { abTest.wait = v => { abTest.wait = null; P('abBtns').classList.remove('show'); res(v); }; P('abBtns').classList.add('show'); }); }
+const abYt = (action, extra) => helper('/yt-control', Object.assign({ action }, extra || {}), 8000);
+const abAm = (action, extra) => helper('/am-ab', Object.assign({ action }, extra || {}), action === 'load' ? 45000 : 10000);
+async function abLoad(song){
+  // YouTube Music first (it also says how long the song is), then the same song in Apple Music
+  await helper('/yt-play-track', { videoId: song.videoId }, 20000);
+  let dur = 0;
+  for (let i = 0; i < 10 && !dur; i++){ await abSleep(700); try { const n = await helper('/yt-now', {}, 5000); if (n && n.videoId === song.videoId) dur = Number(n.duration) || 0; } catch (e) {} }
+  await abYt('pause');
+  const title = abCleanTitle(song.title);
+  const r = await abAm('load', { query: title + ' ' + (song.artist || '') });
+  const got = normalize((r.picked || '') + ' ' + (r.nowPlaying || ''));
+  const want = normalize(title).split(' ').filter(w => w.length > 1);
+  const share = want.length ? want.filter(w => got.includes(w)).length / want.length : 0;
+  if (share < 0.6){ try { await abAm('pause'); } catch (e) {} throw new Error('Apple Music found a different song (' + (r.picked || '?') + ')'); }
+  const start = dur > 60 ? Math.round(dur * 0.35) : 30;      // about a third in: usually the hook
+  return { dur, start };
+}
+async function abPlay(svc, ld){
+  if (svc === 'yt'){ await abYt('seek', { seconds: ld.start }); await abYt('play'); }
+  else { await abAm('seek', { seconds: ld.start, duration: ld.dur }); await abAm('play'); }
+  P('abMsg').textContent = 'Listening…';
+  const t0 = Date.now(); while (Date.now() - t0 < AB_CLIP_MS && !abTest.stop) await abSleep(200);
+  try { if (svc === 'yt') await abYt('pause'); else await abAm('pause'); } catch (e) {}
+  await abSleep(500);
+}
+async function runMusicTest(){
+  if (abTest.active) return;
+  if (live.on || live.connecting) await stopLive('button');
+  const ov = P('abTest'); ov.classList.add('show'); P('abResults').innerHTML = ''; P('abSong').textContent = 'Getting ready…';
+  Object.assign(abTest, { active: true, stop: false, wait: null, results: [] });
+  try {
+    const lib = await helper('/yt-lib-browse', {}, 15000);
+    if (!lib || !lib.ready) throw new Error("your YouTube Music library isn't loaded yet");
+    const lists = lib.playlists || [];
+    const main = lists.find(p => /^main$/i.test(String(p.title).trim())) || lists.slice().sort((a, b) => b.count - a.count)[0];
+    if (!main) throw new Error('no playlists found');
+    const tl = await helper('/yt-lib-browse', { playlistId: main.playlistId }, 15000);
+    const pool = abShuffle((tl.tracks || []).filter(t => t.videoId));
+    if (!pool.length) throw new Error('the ' + main.title + ' playlist looks empty');
+    await abSay('Blind music test. Ten songs from ' + main.title + '. Each one plays twice, A and B: one is YouTube Music, one is Apple Music, in random order. After each pair, say A, B, same, or again. Keep your eyes on this screen.');
+    try { await abYt('volume', { level: 100 }); } catch (e) {}
+    let n = 0;
+    while (n < AB_SONGS && pool.length && !abTest.stop){
+      const song = pool.shift();
+      P('abSong').textContent = 'Song ' + (n + 1) + ' of ' + AB_SONGS;
+      P('abMsg').textContent = 'Loading both versions… (ignore any sound)';
+      let ld;
+      try { ld = await abLoad(song); } catch (e) { dbg('music test skipped ' + song.title + ': ' + e.message); continue; }
+      if (abTest.stop) break;
+      n++;
+      const order = Math.random() < 0.5 ? ['yt', 'am'] : ['am', 'yt'];
+      let ans = null;
+      for (;;){
+        await abSay('Song ' + n + '. Here is A.'); if (abTest.stop) break;
+        await abPlay(order[0], ld); if (abTest.stop) break;
+        await abSay('Now B.'); if (abTest.stop) break;
+        await abPlay(order[1], ld); if (abTest.stop) break;
+        await abSay('A or B?'); if (abTest.stop) break;
+        P('abMsg').textContent = 'Which sounded better? Say A, B, same, or again.';
+        ans = await abAsk();
+        if (ans !== 'again') break;
+      }
+      if (abTest.stop || ans === 'stop' || !ans) break;
+      const svc = ans === 'A' ? order[0] : ans === 'B' ? order[1] : 'same';
+      abTest.results.push({ n, title: song.title, artist: song.artist || '', answer: ans, pick: svc, a: order[0] });
+      dbg('music test ' + n + ': ' + song.title + ' | A=' + order[0] + ' | picked ' + ans + ' = ' + svc);
+    }
+  } catch (e) {
+    dbg('music test error: ' + e.message);
+    P('abMsg').textContent = "The test couldn't run: " + e.message + '. Make sure YouTube Music (desktop) and Apple Music are both open.';
+  }
+  try { await abYt('pause'); } catch (e) {}
+  try { await abAm('pause'); } catch (e) {}
+  abTest.active = false; abTest.wait = null; P('abBtns').classList.remove('show');
+  const R = abTest.results, yt = R.filter(r => r.pick === 'yt').length, am = R.filter(r => r.pick === 'am').length, same = R.filter(r => r.pick === 'same').length;
+  if (!R.length){ P('abSong').textContent = 'Music test stopped'; return; }
+  const name = v => v === 'yt' ? 'YouTube Music' : v === 'am' ? 'Apple Music' : 'Same';
+  P('abSong').textContent = 'Results: YouTube Music ' + yt + ' · Apple Music ' + am + ' · Same ' + same;
+  P('abResults').innerHTML = '<table><tr><th>#</th><th>Song</th><th>You said</th><th>That was</th></tr>' +
+    R.map(r => '<tr><td>' + r.n + '</td><td>' + escHtml(r.title) + (r.artist ? ' <small>' + escHtml(r.artist) + '</small>' : '') + '</td><td>' + r.answer + '</td><td>' + name(r.pick) + '</td></tr>').join('') + '</table>';
+  try { localStorage.setItem('atlasMusicTest', JSON.stringify({ when: new Date().toISOString(), results: R })); } catch (e) {}
+  dbg('music test result: YouTube ' + yt + ', Apple ' + am + ', same ' + same);
+  const verdict = yt === am ? "It's a tie, so sound quality shouldn't decide it for you."
+    : (yt > am ? 'You picked YouTube Music more often' : 'You picked Apple Music more often') + (Math.abs(yt - am) <= 2 ? ', but only by a little, which is about what guessing would give.' : '.');
+  const msg = `Results: YouTube Music ${yt}, Apple Music ${am}, couldn't tell ${same}. ${verdict}`;
+  P('abMsg').textContent = msg;
+  speak(msg);
+}
+function escHtml(t){ return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+document.addEventListener('keydown', e => {
+  if (!P('abTest') || !P('abTest').classList.contains('show')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape'){ e.preventDefault(); if (abTest.active) abEnd(); else P('abTest').classList.remove('show'); return; }
+  if (!abTest.active) return;
+  if (k === 'a') abAnswer('A'); else if (k === 'b') abAnswer('B'); else if (k === 's') abAnswer('same'); else if (k === 'r') abAnswer('again');
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
 
 /* Push-to-talk backup: press T (or say the wake word) to ask something */
 document.addEventListener('keydown', e => {
@@ -3719,8 +3971,9 @@ async function startLive(){
   live.connecting = true; setModeUI(); setStatus('Connecting Live audio…');
   try {
     // 1) a single-use pass from the helper (the real key stays on the PC)
-    const t = await helper('/live-token', {}, 20000);
-    if (!t) throw new Error("the Atlas helper isn't running");
+    let t = await helper('/live-token', {}, 25000);
+    if (!t){ launchHelper(false); await new Promise(r => setTimeout(r, 4000)); t = await helper('/live-token', {}, 25000); }
+    if (!t) throw new Error("the Atlas helper didn't answer. If it was closed it's starting now; try again in a few seconds");
     // 2) stop the wake-word listener and Atlas's normal voice while Live mode has the mic
     pauseListening(); stopListening();
     if (synth) synth.cancel();
