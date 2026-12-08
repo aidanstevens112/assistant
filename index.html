@@ -3755,28 +3755,91 @@ function abEnd(){ abTest.stop = true; if (abTest.wait) abTest.wait('stop'); }
 function abAsk(){ return new Promise(res => { abTest.wait = v => { abTest.wait = null; P('abBtns').classList.remove('show'); res(v); }; P('abBtns').classList.add('show'); }); }
 const abYt = (action, extra) => helper('/yt-control', Object.assign({ action }, extra || {}), 8000);
 const abAm = (action, extra) => helper('/am-ab', Object.assign({ action }, extra || {}), action === 'load' ? 45000 : 10000);
-async function abLoad(song){
-  // YouTube Music first (it also says how long the song is), then the same song in Apple Music
-  await helper('/yt-play-track', { videoId: song.videoId }, 20000);
+/* Test songs picked to show differences between streams: sharp drum hits (smearing), crisp hi-hats and
+   cymbals (the first thing lossy audio blurs), deep 808s and sub-bass, wide stereo, applause, and big
+   quiet-to-loud swings. Each clip starts at the part that shows it off (frac = how far into the song). */
+const AB_SET = [
+  { q: 'Talk Yeat', frac: 0.30 },
+  { q: 'Circles Post Malone', frac: 0.23 },
+  { q: 'Rich Amiri', frac: 0.35 },
+  { q: 'HUMBLE. Kendrick Lamar', frac: 0.25 },
+  { q: 'bad guy Billie Eilish', frac: 0.07 },
+  { q: 'Lose Yourself to Dance Daft Punk', frac: 0.30 },
+  { q: 'Billie Jean Michael Jackson', frac: 0.15 },
+  { q: 'Hotel California Live on MTV 1994 Eagles', frac: 0.01 },
+  { q: 'Time Hans Zimmer Inception', frac: 0.62 },
+  { q: 'SICKO MODE Travis Scott', frac: 0.45 }
+];
+const AB_SPARE = [
+  { q: 'Rich Minion Yeat', frac: 0.30 }, { q: 'Congratulations Post Malone', frac: 0.30 },
+  { q: 'Dreams Fleetwood Mac', frac: 0.30 }, { q: 'Fast Car Tracy Chapman', frac: 0.25 }, { q: 'Get Lucky Daft Punk', frac: 0.30 }
+];
+async function ytNow(){ try { return await helper('/yt-now', {}, 5000); } catch (e) { return null; } }
+async function abPause(svc){
+  for (let i = 0; i < 3; i++){
+    if (svc === 'yt'){ try { await abYt('pause'); } catch (e) {} await abSleep(250); const n = await ytNow(); if (!n || !n.playing) return; }
+    else { let st = null; try { st = await abAm('pause'); } catch (e) {} if (!st || !st.playing) return; await abSleep(250); }
+  }
+}
+async function abLoad(item){
+  // YouTube Music: the song version (not the music video), which also says how long it is
+  const f = await helper('/ab-find', { q: item.q }, 20000);
+  await helper('/yt-play-track', { videoId: f.videoId }, 20000);
   let dur = 0;
-  for (let i = 0; i < 10 && !dur; i++){ await abSleep(700); try { const n = await helper('/yt-now', {}, 5000); if (n && n.videoId === song.videoId) dur = Number(n.duration) || 0; } catch (e) {} }
-  await abYt('pause');
-  const title = abCleanTitle(song.title);
-  const r = await abAm('load', { query: title + ' ' + (song.artist || '') });
+  for (let i = 0; i < 12 && !dur; i++){ await abSleep(600); const n = await ytNow(); if (n && n.videoId === f.videoId) dur = Number(n.duration) || 0; }
+  await abPause('yt');
+  if (!dur) throw new Error("couldn't read the song length");
+  // Apple Music: the same song
+  const title = abCleanTitle(f.title);
+  const r = await abAm('load', { query: title + ' ' + (f.artist || '') });
   const got = normalize((r.picked || '') + ' ' + (r.nowPlaying || ''));
   const want = normalize(title).split(' ').filter(w => w.length > 1);
   const share = want.length ? want.filter(w => got.includes(w)).length / want.length : 0;
-  if (share < 0.6){ try { await abAm('pause'); } catch (e) {} throw new Error('Apple Music found a different song (' + (r.picked || '?') + ')'); }
-  const start = dur > 60 ? Math.round(dur * 0.35) : 30;      // about a third in: usually the hook
-  return { dur, start };
+  if (share < 0.6){ await abPause('am'); throw new Error('Apple Music found a different song'); }
+  await abPause('am');
+  // same version on both? (a radio edit or a live cut would make the clips different parts of the song)
+  const st = await abAm('status');
+  if (st && st.max > 30){
+    const amDur = [st.max, st.max / 1000].find(x => Math.abs(x - dur) <= 6);
+    if (!amDur) throw new Error('the two versions are different lengths');
+  }
+  const start = Math.max(3, Math.min(dur - AB_CLIP_MS / 1000 - 3, Math.round(dur * item.frac)));
+  return { dur, start, frac: start / dur, title: f.title, artist: f.artist || '' };
+}
+// start one version at exactly the clip's start point, and check it really is there before the timer runs
+async function abStartAt(svc, ld){
+  if (svc === 'yt'){
+    await abYt('seek', { seconds: ld.start }); await abYt('play');
+    await abSleep(900);
+    let n = await ytNow();
+    if (!n || Math.abs((Number(n.position) || 0) - (ld.start + 0.9)) > 2.5){
+      await abYt('seek', { seconds: ld.start }); await abSleep(900); n = await ytNow();
+      if (!n || Math.abs((Number(n.position) || 0) - (ld.start + 0.9)) > 3) return false;
+    }
+    return true;
+  }
+  const near = (st, extra) => st && st.frac >= 0 && Math.abs(st.frac - ld.frac) * ld.dur <= (extra || 2);
+  let st = await abAm('seek', { frac: ld.frac });
+  if (!near(st)) st = await abAm('seekclick', { frac: ld.frac });
+  if (!near(st)) return false;
+  await abAm('play');
+  await abSleep(900);
+  st = await abAm('status');
+  if (!near(st, 3)){                                   // the bar moved but the song didn't: click it instead
+    await abAm('seekclick', { frac: ld.frac }); await abSleep(900); st = await abAm('status');
+    if (!near(st, 3)) return false;
+  }
+  return true;
 }
 async function abPlay(svc, ld){
-  if (svc === 'yt'){ await abYt('seek', { seconds: ld.start }); await abYt('play'); }
-  else { await abAm('seek', { seconds: ld.start, duration: ld.dur }); await abAm('play'); }
+  await abPause(svc === 'yt' ? 'am' : 'yt');           // never two at once
   P('abMsg').textContent = 'Listening…';
+  const ok = await abStartAt(svc, ld);
+  if (!ok){ await abPause(svc); return false; }
   const t0 = Date.now(); while (Date.now() - t0 < AB_CLIP_MS && !abTest.stop) await abSleep(200);
-  try { if (svc === 'yt') await abYt('pause'); else await abAm('pause'); } catch (e) {}
-  await abSleep(500);
+  await abPause(svc);
+  await abSleep(400);
+  return true;
 }
 async function runMusicTest(){
   if (abTest.active) return;
@@ -3784,20 +3847,8 @@ async function runMusicTest(){
   const ov = P('abTest'); ov.classList.add('show'); P('abResults').innerHTML = ''; P('abSong').textContent = 'Getting ready…';
   Object.assign(abTest, { active: true, stop: false, wait: null, results: [] });
   try {
-    let lib = await helper('/yt-lib-browse', {}, 15000);
-    if (!lib || !lib.ready || !(lib.playlists || []).length){   // no saved song list yet: read it from the app now
-      P('abMsg').textContent = 'Reading your YouTube Music playlists first (about a minute)…';
-      try { await helper('/yt-library', { action: 'refresh' }, 240000); } catch (e) { dbg('music test: library refresh failed: ' + e.message); }
-      lib = await helper('/yt-lib-browse', {}, 15000);
-    }
-    if (!lib || !lib.ready) throw new Error("your YouTube Music library isn't loaded yet");
-    const lists = lib.playlists || [];
-    const main = lists.find(p => /^main$/i.test(String(p.title).trim())) || lists.slice().sort((a, b) => b.count - a.count)[0];
-    if (!main) throw new Error("I couldn't read your YouTube Music playlists");
-    const tl = await helper('/yt-lib-browse', { playlistId: main.playlistId }, 15000);
-    const pool = abShuffle((tl.tracks || []).filter(t => t.videoId));
-    if (!pool.length) throw new Error('the ' + main.title + ' playlist looks empty');
-    await abSay('Blind music test. Ten songs from ' + main.title + '. Each one plays twice, A and B: one is YouTube Music, one is Apple Music, in random order. After each pair, say A, B, same, or again. Keep your eyes on this screen.');
+    const pool = abShuffle(AB_SET.slice()).concat(abShuffle(AB_SPARE.slice()));
+    await abSay('Blind music test. Ten songs picked to show the differences, in random order. Each one plays twice from the same spot, A and B: one is YouTube Music, one is Apple Music. After each pair, say A, B, same, or again.');
     try { await abYt('volume', { level: 100 }); } catch (e) {}
     let n = 0;
     while (n < AB_SONGS && pool.length && !abTest.stop){
@@ -3805,25 +3856,27 @@ async function runMusicTest(){
       P('abSong').textContent = 'Song ' + (n + 1) + ' of ' + AB_SONGS;
       P('abMsg').textContent = 'Loading both versions… (ignore any sound)';
       let ld;
-      try { ld = await abLoad(song); } catch (e) { dbg('music test skipped ' + song.title + ': ' + e.message); continue; }
+      try { ld = await abLoad(song); } catch (e) { dbg('music test skipped a song: ' + e.message); continue; }
       if (abTest.stop) break;
       n++;
       const order = Math.random() < 0.5 ? ['yt', 'am'] : ['am', 'yt'];
       let ans = null;
       for (;;){
         await abSay('Song ' + n + '. Here is A.'); if (abTest.stop) break;
-        await abPlay(order[0], ld); if (abTest.stop) break;
+        const okA = await abPlay(order[0], ld); if (abTest.stop) break;
         await abSay('Now B.'); if (abTest.stop) break;
-        await abPlay(order[1], ld); if (abTest.stop) break;
+        const okB = await abPlay(order[1], ld); if (abTest.stop) break;
+        if (!okA || !okB){ ans = 'bad'; dbg('music test: a clip could not be lined up, song skipped'); await abSay("One of those didn't start in the right spot, so that song doesn't count. Next one."); break; }
         await abSay('A or B?'); if (abTest.stop) break;
         P('abMsg').textContent = 'Which sounded better? Say A, B, same, or again.';
         ans = await abAsk();
         if (ans !== 'again') break;
       }
       if (abTest.stop || ans === 'stop' || !ans) break;
+      if (ans === 'bad'){ n--; continue; }
       const svc = ans === 'A' ? order[0] : ans === 'B' ? order[1] : 'same';
-      abTest.results.push({ n, title: song.title, artist: song.artist || '', answer: ans, pick: svc, a: order[0] });
-      dbg('music test ' + n + ': ' + song.title + ' | A=' + order[0] + ' | picked ' + ans + ' = ' + svc);
+      abTest.results.push({ n, title: ld.title, artist: ld.artist, answer: ans, pick: svc, a: order[0] });
+      dbg('music test ' + n + ': ' + ld.title + ' | A=' + order[0] + ' | picked ' + ans + ' = ' + svc);
     }
   } catch (e) {
     dbg('music test error: ' + e.message);
