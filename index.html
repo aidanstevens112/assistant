@@ -471,7 +471,7 @@
     <div class="pBody">
       <div id="tLyrics" class="tab on"><div id="lyr" class="plain"><div class="pMsg">Lyrics show up here.</div></div></div>
       <div id="tLists" class="tab"><div class="pMsg">Loading your playlists…</div></div>
-      <div id="tSearch" class="tab"><input id="srchIn" placeholder="Search YouTube Music, then press Enter" autocomplete="off"><div id="srchOut"></div></div>
+      <div id="tSearch" class="tab"><input id="srchIn" placeholder="Search your library + Apple Music, then press Enter" autocomplete="off"><div id="srchOut"></div></div>
     </div>
   </section>
 
@@ -1374,8 +1374,8 @@ PERSONALITY (set by him with sliders; follow these exactly)
 - At every level: never say anything false, say plainly when you're unsure, and don't flatter him or hype him up. Roasting him is fine when he asks for it.
 
 TOOLS
-You can control his music (play/pause/skip/volume), play from YouTube Music (default) or his Apple Music library (only when he says "Apple Music"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), run a full daily or weekly briefing (get_briefing), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
-CRITICAL MUSIC RULE: Whenever he asks to resume, unpause, continue, keep playing, or play what is currently playing/paused (without naming a specific new song, artist, album, or playlist), ALWAYS call control_music with action="play" (or discord_music with action="resume" if he says Discord). NEVER call youtube_music or music_library to resume existing playback, because that searches and starts a brand-new song instead of resuming at the current timestamp.
+You can control his music (play/pause/skip/volume), play music through Cider (his Apple Music player and his DEFAULT for all music: his library, his own uploaded/unreleased songs, his playlists, or anything on Apple Music) or YouTube Music (only when he says "YouTube"), control his Discord music bot (only when he mentions Discord), open websites in Chrome, open apps, move/snap/focus windows across his left, middle and right monitors, set timers and alarms (they ring from his PC), get the weather (from where he is right now), run a full daily or weekly briefing (get_briefing), keep a scratchpad, fix copied Excel formulas and SQL, look up his contacts, send emails from his Gmail (he must approve the exact email), find his Google speakers, search the web, read (not send) his Google Calendar and Gmail, remember things for him, read/write his clipboard, look at his screen, manage files in his user folders, type and press shortcuts, and run PowerShell. Use them when they help; don't ask permission for read-only lookups. Actions that change or close things ask him to confirm on their own.
+CRITICAL MUSIC RULE: Whenever he asks to resume, unpause, continue, keep playing, or play what is currently playing/paused (without naming a specific new song, artist, album, or playlist), ALWAYS call control_music with action="play" (or discord_music with action="resume" if he says Discord). NEVER call play_music or youtube_music to resume existing playback, because that searches and starts a brand-new song instead of resuming at the current timestamp.
 BRIEFING RULE: When he asks for a briefing, morning update, or what his day/week looks like, call get_briefing (scope="today" or "week") and synthesize the calendar, important unread emails, and weather into 3-4 crisp, natural spoken sentences highlighting his next commitment, urgent emails, and weather/outfit advice.
 Multi-step requests: do every step in order without stopping to check in, then give ONE short summary. If a step fails, still do the rest and say what failed.
 When summarizing emails or events, give the gist in a sentence or two (who/what/when). You can send texts with send_text using his exact words (preview first unless he says no preview). You can only send email with send_email (he approves the exact email first), and you cannot change his calendar. If a tool says Google is not connected, tell him to click Connect Google in the gear settings.
@@ -1493,16 +1493,16 @@ const TOOLS = [
   { name: 'get_briefing', description: 'Fetch today\'s or this week\'s Google Calendar events, important unread Gmail messages, and live local weather in one call for a daily or weekly briefing.',
     input_schema: { type: 'object', properties: { scope: { type: 'string', enum: ['today', 'week'], description: '"today" for daily briefing (default), "week" for 7-day lookahead.' } } } }
 ];
-TOOLS.push({ name: 'control_music', description: 'Control whatever music is currently playing or paused on his PC (Apple Music app, YouTube Music in Chrome, Spotify...) through his Dynamic Island app, with Windows media keys as backup: play (resumes at the exact current timestamp), pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Always use action="play" to resume/unpause/continue current music. Cannot pick a new song.',
+TOOLS.push({ name: 'control_music', description: 'Control whatever music is currently playing or paused on his PC (Cider first, then anything else through his Dynamic Island app, with Windows media keys as backup): play (resumes at the exact current timestamp), pause, toggle, skip, previous, set volume, volume up/down, mute, unmute, or check what is playing. Always use action="play" to resume/unpause/continue current music. Cannot pick a new song.',
   input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['status','play','pause','playpause','next','previous','volume','volume_up','volume_down','mute','unmute'] }, level: { type: 'integer', description: 'Volume 0-100, only for action=volume' } }, required: ['action'] } });
-TOOLS.push({ name: 'show_player', description: 'Open or close the Atlas Player panel on his screen (now playing, album art, synced lyrics, his YouTube Music playlists and search).',
+TOOLS.push({ name: 'show_player', description: 'Open or close the Atlas Player panel on his screen (now playing, album art, synced lyrics, his Apple Music playlists and search).',
   input_schema: { type: 'object', properties: { open: { type: 'boolean' } }, required: ['open'] } });
-TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known). bot_on / bot_off turn the bot program itself on or off; bot_restart restarts it; bot_status says whether it is running.',
-  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','skip','stop','pause','resume','status','bot_on','bot_off','bot_restart','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
-TOOLS.push({ name: 'youtube_music', description: 'His DEFAULT music player for starting a SPECIFIC new song, artist, album, or playlist. Open YouTube Music (his YouTube Music for Desktop app), or search and play a specific track/playlist (include the artist when known, e.g. "Sunflower Post Malone"). NEVER use this to resume, unpause, continue, or play what is currently paused—use control_music(action="play") for resuming.',
-  input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Specific song, artist, album, or playlist to play, e.g. "Sunflower Post Malone" or "Studying playlist". Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
-TOOLS.push({ name: 'music_library', description: "ONLY when he explicitly says 'Apple Music': play music in his Apple Music app (one of his playlists, or any song or album, include the artist when known), shuffle a playlist, turn shuffle/repeat on or off, or open the Apple Music app. It opens the app and waits for it to load by itself. Otherwise use youtube_music. For pause/skip/volume use control_music.",
-  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play_playlist','shuffle_playlist','play_album','play_song','play_any','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','open_player'] }, name: { type: 'string', description: 'Name of the playlist, album or song (add the artist for songs/albums when known)' } }, required: ['action'] } });
+TOOLS.push({ name: 'discord_music', description: 'Control his Discord music bot, which plays music in the Discord voice channel he is in (runs on his PC). Use ONLY when he mentions Discord. play needs query (song/artist, include the artist when known); Atlas looks it up in his Cider/Apple Music library first and the bot plays it from YouTube. play_playlist needs query = the name of one of his Apple Music playlists (plays every song on shuffle, no repeats). bot_on / bot_off turn the bot program itself on or off; bot_restart restarts it; bot_status says whether it is running.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','play_playlist','skip','stop','pause','resume','status','bot_on','bot_off','bot_restart','bot_status'] }, query: { type: 'string' } }, required: ['action'] } });
+TOOLS.push({ name: 'play_music', description: 'His DEFAULT music player (Cider, his Apple Music app) for starting a SPECIFIC new song, artist, album, or one of his playlists. Searches his own library first (including his uploaded, unreleased songs), then all of Apple Music. Playlists play on a no-repeat shuffle through every song. Also: shuffle/repeat on or off, love/dislike the current song, add it to his library, open Cider, or refresh his library list after he adds songs. NEVER use this to resume, unpause or continue what is paused: use control_music(action="play"). Use youtube_music only when he says YouTube.',
+  input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['play','shuffle_on','shuffle_off','repeat_one','repeat_all','repeat_off','like','dislike','add_to_library','open','refresh_library'], description: 'Default play.' }, query: { type: 'string', description: 'For play: the song, artist, album or playlist name, include the artist when known, e.g. "Talk Yeat" or "Main".' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
+TOOLS.push({ name: 'youtube_music', description: 'ONLY when he explicitly says "YouTube": open YouTube Music (his YouTube Music for Desktop app), or search and play a specific track/playlist there (include the artist when known). Otherwise use play_music. NEVER use this to resume—use control_music(action="play").',
+  input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Specific song, artist, album, or playlist to play. Leave empty to just open YouTube Music.' }, kind: { type: 'string', enum: ['song','album','playlist','artist','any'] } } } });
 TOOLS.push({ name: 'open_app', description: 'Open a desktop app on his PC by name, e.g. "Apple Music", "Discord", "Word", "Excel", "File Explorer", "Calculator", "Claude". Use for apps; use open_website for websites.',
   input_schema: { type: 'object', properties: { name: { type: 'string', description: 'The app name as it appears in the Start menu' } }, required: ['name'] } });
 TOOLS.push({ name: 'move_window', description: 'Move a window to one of his monitors (left, middle, right, or main) and maximize it there. Works on windows the daddy\'s home protocol opened (canvas, claude, gmail) or any open window whose title contains the words given, e.g. "Discord", "YouTube", "Excel". Moves the whole window.',
@@ -2177,6 +2177,11 @@ const KEY_REPLY = { play: 'Done.', pause: 'Done.', playpause: 'Done.', next: 'Sk
 // actions: status, play, pause, playpause, next, previous, volume (level), volume_up, volume_down, mute, unmute
 async function musicAction(action, level){
   let d;
+  // Cider (his Apple Music app) first, when it's open and has a song loaded
+  try {
+    const c = await helper('/cider-control', { action, level }, 8000);
+    if (c && c.title) return { via: 'cider', d: c };
+  } catch (e) {}
   try {
     if (action === 'volume_up' || action === 'volume_down'){
       const st = await bridge('status');
@@ -2262,6 +2267,85 @@ async function youtubeMusic({ query, kind }){
   window.open(ytUrl(q), '_blank');
   return err ? `I opened the YouTube Music search, but couldn't press play myself: ${err.message}` : (q ? `Pulled up ${q} on YouTube Music. The Atlas helper isn't running, so press play yourself.` : 'YouTube Music is open.');
 }
+/* ---- Cider (his Apple Music app): his DEFAULT player, through the Atlas helper ----
+   Plays songs from his library (including his own uploaded / unreleased songs), his playlists
+   (a no-repeat shuffle through every song), or anything on Apple Music. Opens Cider by itself if it's closed. */
+async function cider(path, body, ms){
+  let d;
+  try { d = await helper(path, body || {}, ms || 15000); }
+  catch (e) {
+    if (!/Cider isn't open/.test(e.message)) throw e;
+    setStatus('Opening Cider…');
+    await helper('/open-app', { name: 'Cider' }, 15000).catch(() => null);
+    let up = false;
+    for (let i = 0; i < 12 && !up; i++){ await sleep(2000); try { await helper('/cider-now', {}, 5000); up = true; } catch (x) {} }
+    if (!up) throw new Error("Cider didn't open. Open it yourself, then ask me again.");
+    await sleep(2500);   // give it a moment to sign in to Apple Music
+    d = await helper(path, body || {}, ms || 15000);
+  }
+  if (!d) throw new Error("The Atlas helper isn't running, so I can't reach Cider.");
+  return d;
+}
+async function ciderPlay(body){
+  setStatus(body.playlist ? 'Starting your playlist…' : 'Finding it…');
+  const d = await cider('/cider-play', body, 120000);
+  ytPlayedQuietly = true;   // started music: no need to announce it out loud
+  setTimeout(() => { try { pollNowPlaying(); } catch (e) {} }, 800);
+  if (d.from === 'playlist') return `Playing your ${d.playlist} playlist${d.shuffle ? ' on shuffle' : ''}. First up: ${d.playing}.`;
+  if (d.from === 'resume') return 'Playing.';
+  return `Playing ${d.playing}.`;
+}
+const CIDER_SAY = { shuffle_on: 'Shuffle on.', shuffle_off: 'Shuffle off.', repeat_one: 'Repeating this song.', repeat_all: 'Repeating all.',
+                    repeat_off: 'Repeat off.', like: 'Loved it.', dislike: 'Disliked it.', add_to_library: 'Added it to your library.' };
+async function playMusic({ action, query, kind, name }){
+  try {
+    action = String(action || 'play').replace(/^(play|shuffle)_(playlist|album|song|any)$/, (m0, a, k) => { kind = k; return a === 'shuffle' ? 'play' : 'play'; });
+    if (action === 'open' || action === 'open_player'){ await cider('/cider-now', {}, 8000); return 'Cider is open.'; }
+    if (action === 'refresh_library') return await syncCiderLibrary(true);
+    if (CIDER_SAY[action]){ await cider('/cider-control', { action }, 15000); return CIDER_SAY[action]; }
+    const q = String(query || name || '').trim();
+    if (!q) return 'Tell me what to play.';
+    if (kind === 'playlist') return await ciderPlay({ playlist: q.replace(/\s*playlist$/i, ''), shuffle: true });
+    return await ciderPlay({ query: q, kind: kind || 'any' });
+  } catch (e) { return e.message; }
+}
+async function syncCiderLibrary(announce){
+  if (announce) setStatus('Reading your Apple Music library…');
+  try {
+    const d = announce ? await cider('/cider-lib', { action: 'refresh' }, 300000)
+                       : await helper('/cider-lib', { action: 'refresh-if-stale' }, 300000);   // background: never opens Cider by itself
+    if (!announce) return d;
+    listsLoadedAt = 0;
+    return `Library synced. ${d.songs} songs (${d.uploads} of them your own uploads) across ${d.playlists.length} playlists.`;
+  } catch (e) { return announce ? "I couldn't read your library: " + e.message : null; }
+}
+// once Atlas opens (after 40 seconds), quietly refresh the library list if it's more than 12 hours old
+if (!IS_PHONE) setTimeout(() => { syncCiderLibrary(false).then(d => { if (d && d.songs) dbg('cider library: ' + d.songs + ' songs'); }).catch(() => {}); }, 40000);
+// Quick Cider commands (no API cost). Plain "play X" goes here unless he says YouTube.
+async function quickCider(text){
+  let t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim());
+  if (/\byoutube\b|\bdiscord\b/.test(t)) return null;
+  if (RESUME_RE.test(t)) return null;
+  if (/^(?:reload|refresh|sync|resync|update|rescan|re scan) (?:my |the )?(?:apple music |cider |music )?(?:library|catalog|songs|playlists)(?: (?:on|in) (?:apple music|cider))?$/.test(t)) return await syncCiderLibrary(true);
+  if (/^(open|launch|start|pull up|bring up|go to)( up)?( the| my)? (apple music|cider|music)( app)?$/.test(t)) return await playMusic({ action: 'open' });
+  t = t.replace(/ ?(?:on|in|from|with|using|through) (?:the )?(?:apple music|cider)(?: app)?$/, '').replace(/^(?:apple music|cider),? /, '').trim();
+  let m;
+  if (/^(turn )?shuffle( on)?$|^turn on shuffle$/.test(t)) return await playMusic({ action: 'shuffle_on' });
+  if (/^(turn )?shuffle off$|^turn off shuffle$/.test(t)) return await playMusic({ action: 'shuffle_off' });
+  if (/^(repeat|loop) (this|the) song$/.test(t)) return await playMusic({ action: 'repeat_one' });
+  if (/^(turn )?repeat( on| all)?$|^turn on repeat$/.test(t)) return await playMusic({ action: 'repeat_all' });
+  if (/^(turn )?repeat off$|^turn off repeat$|^stop repeating$/.test(t)) return await playMusic({ action: 'repeat_off' });
+  if (/^(love|like|heart) (this|the|that)( song| track| one)?$|^i love this song$/.test(t)) return await playMusic({ action: 'like' });
+  if (/^(dislike|thumbs down) (this|the|that)( song| track| one)?$/.test(t)) return await playMusic({ action: 'dislike' });
+  if (/^(add|save) (this|the|that)( song| track| one)? to (my )?library$/.test(t)) return await playMusic({ action: 'add_to_library' });
+  const v = '(?:play|put on|throw on|bump|queue|shuffle)';
+  if ((m = t.match(new RegExp('^' + v + ' (?:my |the )?(.+?) playlist$'))) || (m = t.match(new RegExp('^' + v + ' (?:my |the )?playlist (.+)$')))) return await playMusic({ query: m[1], kind: 'playlist' });
+  if ((m = t.match(new RegExp('^' + v + ' (?:the )?album (.+)$'))) || (m = t.match(new RegExp('^' + v + ' (?:the )?(.+?) album$')))) return await playMusic({ query: m[1], kind: 'album' });
+  if ((m = t.match(new RegExp('^' + v + ' (?:the )?song (.+)$')))) return await playMusic({ query: m[1], kind: 'song' });
+  if ((m = t.match(new RegExp('^' + v + ' (.+) by (.+)$')))) return await playMusic({ query: m[1] + ' ' + m[2], kind: 'song' });
+  if ((m = t.match(new RegExp('^' + v + ' (?:some )?(.+)$'))) && !/^(it|this|that|music|the music|song|the song|something|pause|play|what'?s playing|what is playing|what'?s currently playing|what is currently playing|the paused song|paused song)$/.test(m[1])) return await playMusic({ query: m[1], kind: /^shuffle /.test(t) ? 'playlist' : 'any' });
+  return null;
+}
 /* ---- YouTube Music library catalog (kept by the helper in yt-library-cache.json) ---- */
 async function syncYtLibrary(announce){
   if (announce) setStatus('Reading your YouTube Music library…');
@@ -2273,7 +2357,7 @@ async function syncYtLibrary(announce){
   } catch (e) { return announce ? "I couldn't read your library: " + e.message : null; }
 }
 // once a day, quietly in the background (30 seconds after Atlas opens)
-if (!IS_PHONE) setTimeout(() => { syncYtLibrary(false).then(d => { if (d && d.refreshed) dbg('yt library refreshed: ' + d.songs + ' songs'); }).catch(() => {}); }, 30000);
+// (YouTube Music library no longer synced in the background: Cider is his main player now)
 
 /* ---- Discord music bot (runs on this PC, http://localhost:48725) ---- */
 const DISCORD_BOT = 'http://localhost:48725';
@@ -2304,8 +2388,32 @@ async function discordMusic({ action, query }){
   if (action === 'bot_status') return botPower('status');
   if (action === 'bot_restart') return botPower('restart');
   try {
+    if (action === 'play_playlist'){
+      if (!query) return 'Which playlist should I play in Discord?';
+      setStatus('Reading your playlist…');
+      const lib = await helper('/cider-lib', { action: 'list' }, 120000);
+      if (!lib) return "The Atlas helper isn't running, so I can't read your playlists.";
+      const want = normName(String(query).replace(/\bplaylist\b/i, ''));
+      const pl = lib.playlists.find(p => normName(p.name) === want) || lib.playlists.find(p => normName(p.name).includes(want) || want.includes(normName(p.name)));
+      if (!pl) return `I couldn't find a playlist called ${query}. You have: ${lib.playlists.map(p => p.name).join(', ')}.`;
+      const t = await helper('/cider-lib', { action: 'tracks', playlistId: pl.id }, 60000);
+      const items = t.tracks.map(x => ({ query: x.title + ' ' + x.artist, label: x.title + ' by ' + x.artist }));
+      for (let i = items.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }   // shuffle, every song once
+      setStatus('Sending it to Discord…');
+      const d = await discordBot('/play-list', { name: pl.name, items });
+      return `Playing your ${pl.name} playlist in ${d.channel} on shuffle, ${d.total} songs. First up: ${d.title}.`;
+    }
     if (action === 'play'){
       if (!query) return 'Tell me what to play in Discord.';
+      setStatus('Looking it up…');
+      // look the song up in Cider (his library first, then Apple Music) to get the exact title + artist for YouTube
+      if (!/^https?:\/\//i.test(query)){
+        try {
+          const r = await helper('/cider-search', { q: query }, 20000);
+          const hit = r && ((r.library && r.library[0]) || (r.catalog && r.catalog[0]));
+          if (hit) query = hit.title + ' ' + hit.artist;
+        } catch (e) {}
+      }
       setStatus('Sending it to Discord…');
       const d = await discordBot('/play', { query });
       return d.queued ? `Queued ${d.title} in Discord.` : `Playing ${d.title} in ${d.channel}.`;
@@ -2357,6 +2465,8 @@ async function quickDiscord(text){
   const d = '(?: (?:in|on|to|through|for) (?:the )?discord| discord)';
   let m;
   if (/^(?:resume|unpause|continue|keep playing)\b/.test(t) || /^discord (?:resume|unpause|play)$/.test(t) || new RegExp('^(?:play|resume|unpause|continue)(?: what(?:\'s| is)(?: currently)? (?:playing|paused)|(?: the)? (?:music|song|track))?' + d + '$').test(t)) return await discordMusic({ action: 'resume' });
+  if ((m = t.match(new RegExp('^(?:play|shuffle|put on) (?:my |the )?(.+?) playlist' + d + '$'))) || (m = t.match(new RegExp('^(?:play|shuffle|put on) (?:my |the )?playlist (.+?)' + d + '$'))))
+    return await discordMusic({ action: 'play_playlist', query: m[1] });
   if ((m = t.match(new RegExp('^(?:play|queue|put on|add) (.+?)' + d + '$'))) || (m = t.match(/^discord (?:play|queue) (.+)$/))) {
     const q = m[1].replace(/^(?:the )?song /, '').replace(/ by /, ' ');
     return await discordMusic({ action: 'play', query: q });
@@ -2373,12 +2483,10 @@ async function quickDiscord(text){
 async function quickYouTube(text){
   const t = stripFluff(text.toLowerCase().replace(/[.!?,]/g, '').replace(/\byou tube\b/g, 'youtube').replace(/\s+/g, ' ').trim());
   // "reload / refresh / sync my YouTube Music library": re-read your playlists and songs (no AI needed)
+  if (!/\byoutube\b|\byt music\b/.test(t)) return null;   // plain "play X" goes to Cider now
   if (/^(?:reload|refresh|sync|resync|update|rescan|re scan) (?:my |the )?(?:youtube music |yt music |music )?(?:library|catalog|songs|playlists)(?: on youtube music)?$/.test(t)) return await syncYtLibrary(true);
-  if (/\bapple music\b/.test(t)) return null;
   if (RESUME_RE.test(t)) return null;
   // shuffle/repeat only exist for the Apple Music app
-  if (/^(turn )?(shuffle|repeat)( on| off)?$|^turn (on|off) (shuffle|repeat)$|^(repeat|loop) (this|the) song$|^stop repeating$/.test(t))
-    return 'I can only change shuffle and repeat in the Apple Music app. Say "Apple Music" with it, or click it in YouTube Music.';
   let m, q = null, kind = 'any';
   const yt = '(?: (?:on|in|from) (?:the )?youtube music(?: app)?)?'; // optional "on YouTube Music" at the end
   if (/^(open|launch|start|pull up|bring up|go to)( up)?( the| my)? (youtube music|music)( app)?$/.test(t)) return await youtubeMusic({});
@@ -2510,7 +2618,7 @@ async function runTool(name, input){
     if (name === 'youtube_music') return await youtubeMusic(input);
     if (name === 'discord_music') return await discordMusic(input);
     if (name === 'show_player') return input.open === false ? closePlayer() : openPlayer();
-    if (name === 'music_library') return await musicLibrary(input);
+    if (name === 'play_music' || name === 'music_library') return await playMusic(input);
     if (name === 'exit_live_mode'){ setTimeout(() => stopLive('asked'), 2500); return 'Leaving Live mode. Say goodbye in a few words.'; }
     const pc = await pcTool(name, input);
     if (pc !== null) return pc;
@@ -3004,10 +3112,19 @@ const sameSong = (a, b) => normName(a) && normName(a) === normName(b);
 async function pollNowPlaying(){
   if (document.hidden) return;   // nobody's looking: skip (saves CPU and requests)
   let d = null;
-  const [isl, ym] = await Promise.all([
+  const [cd, isl, ym] = await Promise.all([
+    helper('/cider-now', {}, 3000).catch(() => null),
     (async () => { try { return await (await islandGet('/status')).json(); } catch (e) { return null; } })(),
     ytmdNow()
   ]);
+  if (cd && cd.title){
+    // Cider (his Apple Music app) has a song: show it straight from Cider (cover, position and all)
+    np = { ok: true, app: 'cider', title: cd.title, artist: cd.artist, album: cd.album, playing: cd.playing, volume: cd.volume,
+           duration: cd.duration, position: cd.position, artworkUrl: cd.artworkUrl, artKey: cd.id || (cd.title + '|' + cd.artist) };
+    npAt = performance.now();
+    renderNowPlaying(false);
+    return;
+  }
   d = isl;
   const ymHas = ym && ym.videoId;
   if ((!d || !d.ok) && ymHas){
@@ -3072,6 +3189,8 @@ async function itunesArt(title, artist){
 async function loadArt(){
   const my = ++artToken, song = np ? { ...np } : null;
   if (!song || !song.title){ setArt(null); return; }
+  // Cider gives the cover directly
+  if (song.app === 'cider'){ setArt(song.artworkUrl || await itunesArt(song.title, song.artist)); return; }
   // YouTube Music for Desktop gave us the cover directly: use it right away
   if (song.fromYtmd && (song.artworkUrl || song.videoId)){
     setArt(song.artworkUrl || ('https://i.ytimg.com/vi/' + song.videoId + '/hqdefault.jpg'));
@@ -3121,11 +3240,15 @@ document.querySelectorAll('.ctrls button[data-a]').forEach(b => b.onclick = asyn
   try { await musicAction(b.dataset.a); } catch (e) {}
   setTimeout(pollNowPlaying, 350);
 });
+async function seekTo(sec){
+  if (np && np.app === 'cider') return helper('/cider-control', { action: 'seek', seconds: sec }, 5000);
+  return islandPost('/seek?seconds=' + sec.toFixed(1));
+}
 P('npBar').onclick = async ev => {
   if (!np || !np.duration) return;
   const r = P('npBar').getBoundingClientRect();
   const sec = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * np.duration;
-  try { await islandPost('/seek?seconds=' + sec.toFixed(1)); } catch (e) {}
+  try { await seekTo(sec); } catch (e) {}
   setTimeout(pollNowPlaying, 300);
 };
 P('npVol').oninput = () => { npDragVol = true; };
@@ -3167,7 +3290,7 @@ async function loadLyrics(title, artist, duration){
     box.className = '';
     box.innerHTML = lyrLines.map((l, i) => `<div class="ln" data-i="${i}">${l.text.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</div>`).join('');
     box.querySelectorAll('.ln').forEach(el => el.onclick = () => {
-      islandPost('/seek?seconds=' + lyrLines[Number(el.dataset.i)].t.toFixed(2)).catch(() => {});
+      Promise.resolve(seekTo(lyrLines[Number(el.dataset.i)].t)).catch(() => {});
       setTimeout(pollNowPlaying, 300);
     });
   } else {
@@ -3213,55 +3336,63 @@ function setScrollText(el, text, force){
 }
 try { new ResizeObserver(() => { for (const id of ['npTitle', 'npArtist']){ const el = P(id); if (el && el.dataset.txt != null) setScrollText(el, el.dataset.txt, true); } }).observe(P('npTitle')); } catch (e) {}
 
-/* ---- Playlists tab: click a playlist to play it (Liked Music is left out).
-   For one specific song, use the Search tab or just ask Atlas ("play Mëssy by Yeat"). ---- */
+/* ---- Playlists tab (Cider / Apple Music): click a playlist to see its songs.
+   "Shuffle" plays every song once in random order; clicking a song plays the playlist from that song. ---- */
 let listsLoadedAt = 0;
 async function loadPlaylists(force){
   if (!force && Date.now() - listsLoadedAt < 60000) return;   // refresh at most once a minute
   const box = P('tLists');
   let d = null;
-  try { d = await helper('/yt-lib-browse', {}, 20000); } catch (e) {}
+  if (!box.querySelector('.rowItem')) box.innerHTML = '<div class="pMsg">Reading your Apple Music playlists… (the first time can take a minute)</div>';
+  try { d = await helper('/cider-lib', { action: 'list' }, 300000); }
+  catch (e) { box.innerHTML = '<div class="pMsg">' + esc(e.message) + '</div>'; return; }
   if (!d){ box.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
-  if (!d.ready || !d.playlists.length) return loadSidebarPlaylists(box);   // no saved list yet: read the app's sidebar
   listsLoadedAt = Date.now();
-  box.innerHTML = d.playlists.map(p => `<div class="rowItem" data-pid="${esc(p.playlistId)}"><span class="k">PLAYLIST</span><span class="t">${esc(p.title)}</span></div>`).join('');
+  if (!d.playlists.length){ box.innerHTML = '<div class="pMsg">No playlists found in your Apple Music library.</div>'; return; }
+  box.innerHTML = d.playlists.map(p => `<div class="rowItem" data-pid="${esc(p.id)}" data-name="${esc(p.name)}"><span class="k">PLAYLIST</span><span class="t">${esc(p.name)}</span><span class="a">${p.count} songs</span></div>`).join('')
+    + `<div class="rowItem" data-refresh="1"><span class="k">LIBRARY</span><span class="t">Refresh my library</span><span class="a">${d.songs} songs, ${d.uploads} your uploads</span></div>`;
   box.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
-    box.querySelectorAll('.rowItem.playing').forEach(x => x.classList.remove('playing'));
-    el.classList.add('playing');
-    try { await helper('/yt-play-playlist', { playlistId: el.dataset.pid }, 30000); } catch (e) { flashMsg(box, e.message); }
-    setTimeout(pollNowPlaying, 1200); showTab('tLyrics');
+    if (el.dataset.refresh){ el.querySelector('.a').textContent = 'Refreshing…'; await syncCiderLibrary(true); return loadPlaylists(true); }
+    openPlaylist(el.dataset.pid, el.dataset.name);
   });
 }
-// Fallback when there's no library catalog yet: the playlists in YouTube Music's sidebar (plays the whole list).
-async function loadSidebarPlaylists(box){
-  try {
-    const d = await helper('/yt-playlists', {}, 30000);
-    if (!d) { box.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
-    listsLoadedAt = Date.now();
-    if (!d.playlists.length){ box.innerHTML = '<div class="pMsg">No playlists found in YouTube Music\'s sidebar.</div>'; return; }
-    box.innerHTML = d.playlists.filter(p => !/^liked music$/i.test(String(p.title).trim())).map(p => `<div class="rowItem" data-i="${p.i}"><span class="k">PLAYLIST</span><span class="t">${esc(p.title)}</span></div>`).join('');
-    box.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
-      el.style.borderColor = 'var(--accent)';
-      try { await helper('/yt-play-playlist', { i: Number(el.dataset.i) }, 30000); } catch (e) { flashMsg(box, e.message); }
-      setTimeout(pollNowPlaying, 1200); showTab('tLyrics');
-    });
-  } catch (e) { box.innerHTML = '<div class="pMsg">' + esc(e.message) + '</div>'; }
+async function openPlaylist(pid, name){
+  const box = P('tLists');
+  box.innerHTML = '<div class="pMsg">Loading ' + esc(name) + '…</div>';
+  let d = null;
+  try { d = await helper('/cider-lib', { action: 'tracks', playlistId: pid }, 60000); }
+  catch (e) { box.innerHTML = '<div class="pMsg">' + esc(e.message) + '</div>'; return; }
+  if (!d){ box.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
+  box.innerHTML = `<div class="rowItem" data-back="1"><span class="k">BACK</span><span class="t">All playlists</span></div>`
+    + `<div class="rowItem" data-shuf="1"><span class="k">SHUFFLE</span><span class="t">Shuffle ${esc(name)}</span><span class="a">${d.tracks.length} songs, no repeats</span></div>`
+    + d.tracks.map(t => `<div class="rowItem" data-tid="${esc(t.id)}"><span class="k">${t.upload ? 'YOUR UPLOAD' : 'SONG'}</span><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></div>`).join('');
+  box.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
+    if (el.dataset.back) return loadPlaylists(true);
+    box.querySelectorAll('.rowItem.playing').forEach(x => x.classList.remove('playing'));
+    el.classList.add('playing');
+    try { await cider('/cider-play', el.dataset.shuf ? { playlist: name, shuffle: true } : { playlist: name, trackId: el.dataset.tid }, 120000); }
+    catch (e) { flashMsg(box, e.message); }
+    setTimeout(pollNowPlaying, 800); showTab('tLyrics');
+  });
 }
 function flashMsg(box, msg){ const d = document.createElement('div'); d.className = 'pMsg'; d.textContent = msg; box.prepend(d); setTimeout(() => d.remove(), 5000); }
 P('srchIn').onkeydown = async ev => {
   if (ev.key !== 'Enter') return;
   const q = P('srchIn').value.trim(); if (!q) return;
   const out = P('srchOut');
-  out.innerHTML = '<div class="pMsg">Searching YouTube Music…</div>';
+  out.innerHTML = '<div class="pMsg">Searching your library and Apple Music…</div>';
   try {
-    const d = await helper('/yt-search', { q }, 45000);
+    const d = await helper('/cider-search', { q }, 45000);
     if (!d) { out.innerHTML = '<div class="pMsg">The Atlas helper isn\'t running.</div>'; return; }
-    if (!d.results.length){ out.innerHTML = '<div class="pMsg">No results.</div>'; return; }
-    out.innerHTML = d.results.map(r => `<div class="rowItem" data-i="${r.i}"><span class="k">${esc((r.kind || 'Result').toUpperCase())}</span><span class="t">${esc(r.title)}</span><span class="a">${esc(r.artist)}</span></div>`).join('');
+    const rows = d.library.map(r => `<div class="rowItem" data-tid="${esc(r.id)}"><span class="k">${r.upload ? 'YOUR UPLOAD' : 'IN YOUR LIBRARY'}</span><span class="t">${esc(r.title)}</span><span class="a">${esc(r.artist)}</span></div>`)
+      .concat(d.catalog.map(r => `<div class="rowItem" data-cid="${esc(r.id)}" data-label="${esc(r.title + ' by ' + r.artist)}"><span class="k">APPLE MUSIC</span><span class="t">${esc(r.title)}</span><span class="a">${esc(r.artist)}</span></div>`));
+    if (!rows.length){ out.innerHTML = '<div class="pMsg">No results.</div>'; return; }
+    out.innerHTML = rows.join('');
     out.querySelectorAll('.rowItem').forEach(el => el.onclick = async () => {
       el.style.borderColor = 'var(--accent)';
-      try { await helper('/yt-play-result', { i: Number(el.dataset.i) }, 30000); } catch (e) { flashMsg(out, e.message); }
-      setTimeout(pollNowPlaying, 1200);
+      try { await cider('/cider-play', el.dataset.tid ? { trackId: el.dataset.tid } : { catalogId: el.dataset.cid, label: el.dataset.label }, 60000); }
+      catch (e) { flashMsg(out, e.message); }
+      setTimeout(pollNowPlaying, 1000);
     });
   } catch (e) { out.innerHTML = '<div class="pMsg">' + esc(e.message) + '</div>'; }
 };
@@ -3347,7 +3478,7 @@ async function handleRequest(text){
   setStatus('Thinking…');
   showWords('“' + text + '”', true);
   reqLog = { phrase: text, route: 'local', tools: [], t0: Date.now() };
-  let reply = quickPlayer(text) || (await quickFree(text)) || (await quickWidgets(text)) || (await quickSpend(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickLibrary(text)) || handleDial(text);
+  let reply = quickPlayer(text) || (await quickFree(text)) || (await quickWidgets(text)) || (await quickSpend(text)) || (await quickHistory(text)) || (await runProtocol(text)) || (await quickDiscord(text)) || (await quickMusic(text)) || (await quickYouTube(text)) || (await quickCider(text)) || handleDial(text);
   try { if (!reply) reply = await askBrain(text); }
   catch (e) { dbg('brain error: ' + (e && e.message)); reply = IS_PHONE ? PHONE_OFFLINE : "I can't reach my brain right now. Check your internet."; }
   if (myTurn !== turnSeq){ dbg('dropped an older answer (a newer request came in): ' + text); logRequest(reply); return; }
@@ -4222,7 +4353,7 @@ const DOCK = [
   { id: 'helper', label: 'Helper', tip: 'The Atlas helper on this PC (runs commands, music, files)' },
   { id: 'island', label: 'Island', tip: 'Dynamic Island: click to turn on/off' },
   { id: 'bot', label: 'Discord', tip: 'Discord music bot: click to turn on/off' },
-  { id: 'ytmd', label: 'YT Music', tip: 'YouTube Music app: click to open it' },
+  { id: 'cider', label: 'Cider', tip: 'Cider (your Apple Music app): click to open it' },
   { id: 'phoneLink', label: 'Phone', tip: 'Phone Link (texts + iPhone): click to open it' },
   { id: 'spend', label: '$ --', tip: 'AI spending this month (estimate): click for details' }
 ];
@@ -4240,14 +4371,15 @@ function buildDock(){
 async function refreshHealth(){
   let h = null;
   try { h = await helper('/health', {}, 8000); } catch (e) { h = null; }
+  if (h){ try { h.cider = { ok: !!(await helper('/cider-now', {}, 4000)) }; } catch (e) { h.cider = { ok: false, error: e.message }; } }
   health = h;
   const set = (id, state) => { const c = P('chip-' + id); if (c){ c.classList.remove('on', 'off', 'busy'); if (state) c.classList.add(state); } };
-  if (!h){ set('helper', 'off'); ['island', 'bot', 'ytmd', 'phoneLink'].forEach(k => set(k, '')); }
+  if (!h){ set('helper', 'off'); ['island', 'bot', 'cider', 'phoneLink'].forEach(k => set(k, '')); }
   else {
     set('helper', 'on');
     set('island', h.island && h.island.ok ? 'on' : 'off');
     set('bot', h.bot && h.bot.ok ? 'on' : h.bot && h.bot.running ? 'busy' : 'off');
-    set('ytmd', h.ytmd && h.ytmd.ok ? 'on' : 'off');
+    set('cider', h.cider && h.cider.ok ? 'on' : 'off');
     set('phoneLink', h.phoneLink && h.phoneLink.ok ? 'on' : 'off');
   }
   if (!healthWarned){        // first check after Atlas opens: say clearly if something is off
@@ -4268,7 +4400,7 @@ function healthSummary(h){
   p.push('Dynamic Island ' + (h.island.ok ? 'on' : 'off'));
   p.push('Discord bot ' + (h.bot.ok ? 'on' : h.bot.running ? 'starting' : 'off'));
   p.push('wake shortcuts ' + (h.wake.ok ? 'on' : 'off'));
-  p.push('YouTube Music app ' + (h.ytmd.ok ? 'open' : 'closed'));
+  p.push('Cider ' + (h.cider && h.cider.ok ? 'open' : 'closed'));
   p.push('Phone Link ' + (h.phoneLink.ok ? 'open' : 'closed'));
   return p.join(', ') + '.';
 }
@@ -4286,7 +4418,7 @@ async function dockClick(id){
   try {
     if (id === 'island') showWords(await islandPower(health && health.island && health.island.ok ? 'off' : 'on'), true);
     else if (id === 'bot') showWords(await botPower(health && health.bot && health.bot.running ? 'off' : 'on'), true);
-    else if (id === 'ytmd') await helper('/yt-show', {}, 30000);
+    else if (id === 'cider') await helper('/open-app', { name: 'Cider' }, 15000);
     else if (id === 'phoneLink') await helper('/open-app', { name: 'Phone Link' }, 10000);
     else if (id === 'spend') showWords(spendText(await refreshUsage()), true);
   } catch (e) { showWords(e.message, true); }
